@@ -319,9 +319,7 @@ class Seg<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fc = context.fc;
-    final row = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
+    final items = [
         for (final (v, label) in options)
           Padding(
             padding: const EdgeInsets.only(right: 6),
@@ -343,9 +341,10 @@ class Seg<T> extends StatelessWidget {
               ),
             ),
           ),
-      ],
-    );
-    return scroll ? SingleChildScrollView(scrollDirection: Axis.horizontal, physics: const BouncingScrollPhysics(), child: row) : Wrap(children: [row]);
+    ];
+    return scroll
+        ? SingleChildScrollView(scrollDirection: Axis.horizontal, physics: const BouncingScrollPhysics(), child: Row(mainAxisSize: MainAxisSize.min, children: items))
+        : Wrap(runSpacing: 6, children: items);
   }
 }
 

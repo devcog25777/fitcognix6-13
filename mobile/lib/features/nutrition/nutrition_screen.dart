@@ -145,8 +145,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(label, style: context.tt.labelMedium),
-            const Spacer(),
+            Expanded(child: Text(label, style: context.tt.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            const Gap(6),
             Text('${v.round()} / ${target.round()} g', style: context.tt.bodySmall),
           ]),
           const Gap(4),

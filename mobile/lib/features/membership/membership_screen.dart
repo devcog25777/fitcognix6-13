@@ -86,7 +86,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
                     Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Num(rupees(p.price), size: 34),
                       const Gap(8),
-                      Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(p.kind == 'pt' ? '${p.sessions} sessions' : '${rupees(p.price / p.months)}/mo', style: context.tt.bodySmall)),
+                      Flexible(child: Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(p.kind == 'pt' ? '${p.sessions} sessions' : '${rupees(p.price / p.months)}/mo', style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis))),
                     ]),
                     Text(l.memGst, style: context.tt.bodySmall?.copyWith(color: context.fc.text3)),
                     const Gap(10),

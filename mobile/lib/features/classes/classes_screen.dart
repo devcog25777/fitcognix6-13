@@ -132,8 +132,7 @@ class _ClassesScreenState extends ConsumerState<ClassesScreen> {
                 Row(children: [
                   Text(c.time, style: AppTheme.display(size: 26, color: fc.text, height: 1)),
                   const Gap(8),
-                  Text('${c.minutes} min', style: context.tt.bodySmall),
-                  const Spacer(),
+                  Expanded(child: Text('${c.minutes} min', style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
                   Tag(c.type, color: color),
                 ]),
                 const Gap(6),
@@ -147,9 +146,20 @@ class _ClassesScreenState extends ConsumerState<ClassesScreen> {
                 ]),
                 const Gap(12),
                 Row(children: [
-                  if (booked) Tag(l.classesBooked, color: FcColors.ok, icon: Icons.check),
-                  if (waiting) Tag('${l.classesWaitlisted} #${c.waitlist.indexOf('me') + 1}', color: FcColors.warn),
-                  const Spacer(),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: booked
+                            ? Tag(l.classesBooked, color: FcColors.ok, icon: Icons.check)
+                            : waiting
+                                ? Tag('${l.classesWaitlisted} #${c.waitlist.indexOf('me') + 1}', color: FcColors.warn)
+                                : const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                  const Gap(8),
                   if (!started)
                     _busy == c.id
                         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
