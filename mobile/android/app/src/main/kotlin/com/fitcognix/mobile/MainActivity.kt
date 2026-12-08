@@ -1,4 +1,4 @@
-package `in`.fitcognix.fitcognix
+package com.fitcognix.mobile
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

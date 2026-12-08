@@ -5,7 +5,9 @@ plugins {
 }
 
 android {
-    namespace = "`in`.fitcognix.fitcognix"
+    // `in` is a Java keyword, so the code namespace is com.fitcognix.mobile; the
+    // store applicationId can still be in.fitcognix.fitcognix.
+    namespace = "com.fitcognix.mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +17,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "`in`.fitcognix.fitcognix"
+        applicationId = "in.fitcognix.fitcognix"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // health (Health Connect) needs API 26.
