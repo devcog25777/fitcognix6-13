@@ -1,34 +1,91 @@
-# FitCognix mobile (Phase 2)
+# FitCognix mobile
 
-The Flutter app is Phase 2. Until then the web app in `../web` is the reference UX: every screen, copy string and data shape there is what the native app will reproduce. It already works as an installable mobile web app (home-screen shortcut, bottom tab bar, safe-area insets).
+Flutter app for FitCognix members — and trainers, in the same app — on Android and iOS. English, हिन्दी and ಕನ್ನಡ; light and dark. It talks only to the FitCognix API in `../server` (AI keys never live on the phone) and falls back to a seeded offline demo when no server is reachable.
 
-## Why wait
+## Run it
 
-- The web prototype lets the studio validate flows with real members before we freeze them into native code.
-- The NestJS API in `../server` is the contract both apps will share; the native app starts once those endpoints are stable.
+Needs Flutter **stable 3.50+** (Dart 3.14).
 
-## Planned stack
+```bash
+cd mobile
+flutter pub get
+flutter analyze
+flutter test
 
-| Concern | Package |
+flutter run                                                  # login screen → "Try the demo" works offline
+flutter run --dart-define=API_URL=http://10.0.2.2:3000/api   # Android emulator → API on the host
+flutter run --dart-define=API_URL=http://192.168.1.20:3000/api   # phone on the same Wi-Fi
+flutter build apk --release --dart-define=API_URL=https://api.fitcognix.in/api
+```
+
+| Build define | Meaning |
 | --- | --- |
-| State | `flutter_riverpod` |
-| Routing | `go_router` |
-| HTTP / API client | `dio` + `retrofit`, generated from the API's OpenAPI spec |
-| Local cache / offline logs | `drift` (SQLite) |
-| Secure token storage | `flutter_secure_storage` |
-| Charts | `fl_chart` |
-| QR membership card | `qr_flutter`; front-desk scanning with `mobile_scanner` |
-| Payments | `razorpay_flutter` |
-| Pose / form check | `google_mlkit_pose_detection` |
-| Camera / photos | `camera`, `image_picker` |
-| Voice coach | `speech_to_text`, `flutter_tts` (en-IN, hi-IN, kn-IN) |
-| Push | `firebase_messaging` |
-| i18n | `flutter_localizations` + ARB files ported from `web/src/lib/i18n.ts` |
-| Health data | `health` (Google Fit / Apple Health steps, sleep) |
+| `API_URL` | Default API base URL including `/api`. Empty → demo only until a server is set in the app. |
+| `RAZORPAY_KEY` | Razorpay **key id** (public) for native checkout. Without it, the server's stub order flow is used. |
+| `NO_GOOGLE_FONTS` | `true` to skip Google Fonts (tests set this in code). |
 
-## Milestones
+The server URL can be changed at runtime: **Connect a server** on the login screen or **Settings → Server**. *Test* calls the public `GET /api/health`. It is stored on the device; `/api` is added if missing and plain `host:port` becomes `http://host:port/api`.
 
-1. Auth (OTP), dashboard, workout logger, food log — offline-first with background sync.
-2. Classes and payments (Razorpay native checkout), membership card with QR.
-3. AI coach through the server gateway only (no keys on device), on-device pose detection.
-4. Trainer mode in the same app behind the role claim in the JWT.
+Local API for development: `docker compose up -d postgres redis`, then in `server/` set `OTP_DEV_ECHO=true` so `POST /auth/otp/request` returns the code and the app pre-fills it.
+
+Optional native setup:
+- **Push (FCM)**: add `android/app/google-services.json` and `ios/Runner/GoogleService-Info.plist`. Without them push is disabled quietly; the device token is registered with `POST /notifications/devices` after a live sign-in.
+- **Release signing**: CI signs the release APK with the debug key. Add a keystore and `signingConfigs.release` before shipping to Play.
+
+## What's in it
+
+| Tab / screen | Member flow | API |
+| --- | --- | --- |
+| Login | Phone OTP (+91), language picker, server picker, offline demo | `POST /auth/otp/request`, `/auth/otp/verify` |
+| Onboarding | Profile, goal, level, diet, PAR-Q (any "yes" → see-a-doctor note) → calorie/protein targets | `POST /members/me/onboard` |
+| Today | Session for the day, calorie + protein rings, water, streak, next class, weight trend | derived from cached logs |
+| Train | Programmes, 43-exercise library with cues, set logger pre-filled from last session, rest timer with haptics, PRs (Epley e1RM), weekly volume | `GET /programmes`, `/exercises`, `POST /workouts` |
+| Nutrition | 134-item Indian food DB with veg / egg / non-veg / vegan filters, meal-slot logging, water, 7-day chart, 7-day plan + grocery list | `GET /foods`, `POST/DELETE /meals`, `PUT /water` |
+| Progress | Weight, BMI (Asian cut-offs), US Navy body fat, lean mass, five girths, charts, private photos (device only) | `GET/POST /progress` |
+| Classes | Week timetable, book, cancel, waitlist with automatic promotion, PT credits | `GET /classes`, `POST/DELETE /classes/:id/book` |
+| Membership | Digital card with QR `FCX:<memberCode>:<validTill>`, plans, Razorpay checkout, GST invoice, freeze | `/plans`, `/payments/*`, `/memberships/*` |
+| Coach | Chat in en/hi/kn with voice in/out, plan drafts, weekly review — **through the server's AI gateway only** | `POST /ai/complete`, `/ai/plans` |
+| Community | Challenges, leaderboard, badges | `/challenges`, `/leaderboard`, `/badges` |
+| Form check | On-device ML Kit pose → squat / push-up rep counter and cues (preview) | none — frames never leave the phone |
+| Settings | Language (ARB l10n), theme (dark / light / system), server, data source, role (demo), Health Connect / Apple Health steps, sign out | `PATCH /members/me` |
+| **Desk** (trainer mode) | Shown as a tab for trainer / admin / owner: assigned members (attention-first: inactive 7+ days, expiring), safety-flagged questions, assign programme, approve / send back AI plans, QR check-in scanner, session log | `GET /trainers/me/members`, `/trainers/me/flags`, `PATCH /ai/plans/:id/review`, `POST /attendance/checkin`, `POST /trainers/sessions` |
+
+**Safety.** The coach never diagnoses or prescribes. Every question is screened on the device (`lib/domain/safety.dart`, mirroring the server) for chest pain, fainting, pregnancy, diabetes medication, heart/BP, injury, under-18 and disordered eating in all three languages; flagged answers carry a doctor/trainer note, and AI plans stay "pending" until a trainer approves them.
+
+## Architecture
+
+```
+lib/
+├── main.dart, app.dart, router.dart   bootstrap, MaterialApp.router, go_router (StatefulShellRoute tabs + auth/onboarding redirects)
+├── core/            config (dart-defines), server_config (runtime API URL), theme (FcPalette light/dark), l10n helpers, util (dates, ₹, BMI, Navy BF, GST)
+├── data/
+│   ├── api/         FitCognixApi (dio, JWT interceptor, ApiException), token store (flutter_secure_storage)
+│   ├── models.dart, app_state.dart, catalog.dart (bundled foods/exercises/programmes), seed.dart (demo), local_store.dart (cache + outbox)
+├── domain/          pure Dart: derived stats, meal planner, rep counter, safety layer — unit-tested
+├── state/           Riverpod: AppController (single store; optimistic writes → outbox → API), providers
+├── features/<name>/ one folder per screen (auth, onboarding, today, train, nutrition, progress, classes, membership, coach, community, formcheck, settings, trainer, more, shell)
+├── services/        push (FCM), razorpay, voice (speech_to_text + flutter_tts), health
+├── widgets/         design system: FcPage, FcCard, Ring, Seg, Tag, Note, charts
+└── l10n/            app_{en,hi,kn}.arb → gen/ (flutter gen-l10n)
+```
+
+**Offline-first.** Every action updates local state first (instant UI), persists it, and in live mode queues the write in an outbox flushed in order when the network is back (on launch, resume and after each write). Writes the server rejects as invalid are dropped so one bad row can't block the queue. Demo mode never touches the network.
+
+## Tests
+
+`flutter test` runs 30 tests:
+- `domain_test.dart` — rep counter, side selection, BMI / calorie / Navy / GST maths, safety red flags in en/hi/kn, server URL normalisation
+- `api_test.dart` — OTP flow and bearer token, AI gateway request shape, offline vs server errors (fake dio adapter)
+- `controller_test.dart` — booking / waitlist / promotion, food, water, body and workout logs, plan review, sign-out
+- `trainer_test.dart` — member QR parsing, demo check-in, `/trainers/me/members` mapping, state JSON round trip
+- `widget_test.dart` — login → demo, trainer Desk tab, language + theme switching, and every screen rendered in en/hi/kn × dark/light with no layout errors
+
+## CI
+
+`.github/workflows/mobile.yml` runs `flutter analyze`, `flutter test` and `flutter build apk --release` on pushes to `main` that touch `mobile/` (and on PRs), then uploads `app-release.apk` as the `fitcognix-apk-<sha>` artifact. Set the repository variable `API_URL` to bake a default server into the APK.
+
+## Not yet done
+
+- iOS build/signing in CI (needs a macOS runner and Apple certificates).
+- Offline cache for classes and plans beyond the last fetch; drift/SQLite if the cache outgrows shared_preferences.
+- Form check is a preview (squat, push-up); more lifts in Phase 4.

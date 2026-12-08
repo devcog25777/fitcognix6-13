@@ -4,7 +4,7 @@
 fitcognix/
 ├── web/        Vite + React + TypeScript — member, trainer and admin app (the prototype)
 ├── server/     NestJS + Prisma (PostgreSQL) + Redis — API skeleton
-├── mobile/     Flutter plan (Phase 2)
+├── mobile/     Flutter app — members and trainers, Android + iOS (see mobile/README.md)
 ├── docs/       These notes + the built web app for GitHub Pages
 └── assets/     Screenshots
 ```

@@ -2,7 +2,7 @@
 
 Training, nutrition and coaching for FitCognix studios in Hubballi–Dharwad. One app for members, trainers and the front office — in English, हिन्दी and ಕನ್ನಡ.
 
-**Live demo:** https://devcog777.github.io/fitcognix/
+**Live demo:** https://devcog25777.github.io/fitcognix/
 
 The demo runs entirely in your browser with a seeded member (Rahul, ten weeks into a fat-loss block at the Vidyanagar branch). Switch between **Member**, **Trainer** and **Admin** in the top bar. Nothing you enter leaves the device except messages to the AI coach.
 
@@ -68,9 +68,24 @@ npm run start:dev    # http://localhost:3000/api
 
 `docker compose up` builds and runs the API, Postgres and Redis together.
 
+### Mobile app (Flutter, Android and iOS)
+
+The member app lives in `mobile/` (Flutter stable 3.50, Riverpod, go_router, dio, ARB l10n in en / hi / kn, light and dark themes). It runs against the API above or, with no server, in a seeded offline demo.
+
+```bash
+cd mobile
+flutter pub get
+flutter test
+flutter run                                              # offline demo; pick a server later in the app
+flutter run --dart-define=API_URL=http://10.0.2.2:3000/api   # Android emulator → API on your machine
+flutter build apk --release --dart-define=API_URL=https://api.fitcognix.in/api
+```
+
+The server URL can also be set at runtime from the login screen (**Connect a server**) or **Settings**. With `OTP_DEV_ECHO=true` on the server the OTP is filled in for you. Every push to `main` that touches `mobile/` runs `.github/workflows/mobile.yml`, which analyses, tests and uploads the APK as a build artifact (Actions → Mobile APK → Artifacts). Details: [mobile/README.md](mobile/README.md).
+
 ### Deploying the web app
 
-Pushing to `main` runs `.github/workflows/deploy.yml`, which builds `web/` and publishes it to GitHub Pages (Settings → Pages → Source: GitHub Actions). A pre-built copy is also committed in `docs/`, so Pages can serve from **main / docs** if Actions is off. Refresh it with:
+Pushing to `main` runs `.github/workflows/deploy.yml`, which builds `web/` (base `/fitcognix/`) and publishes `web/dist` to the `gh-pages` branch with a `404.html` SPA fallback and `.nojekyll`. Pages serves that branch (Settings → Pages → Source: Deploy from a branch → `gh-pages` / root). A pre-built copy is also committed in `docs/`, so Pages can serve from **main / docs** instead. Refresh it with:
 
 ```bash
 cd web && npm run build && rm -rf ../docs/assets && cp -r dist/* ../docs/
@@ -81,7 +96,7 @@ cd web && npm run build && rm -rf ../docs/assets && cp -r dist/* ../docs/
 ```
 web/      Vite + React + TypeScript app (Recharts, HashRouter)
 server/   NestJS + Prisma + Redis API skeleton
-mobile/   Flutter plan — Phase 2
+mobile/   Flutter member + trainer app (Android, iOS)
 docs/     Architecture, AI providers, and the built site for Pages
 assets/   Screenshots
 ```
@@ -91,7 +106,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Roadmap
 
 1. **Phase 1 — Prototype (now).** Member, trainer and admin web app on demo data; AI gateway with failover; safety layer.
-2. **Phase 2 — Live studio.** API connected end to end: OTP login, Razorpay live payments and webhooks, QR check-in at the front desk, WhatsApp renewal reminders. Flutter app for Android and iOS.
+2. **Phase 2 — Live studio (in progress).** API connected end to end: OTP login, Razorpay live payments and webhooks, QR check-in at the front desk, WhatsApp renewal reminders. Flutter app for Android and iOS — member flows, trainer desk and offline demo done; CI builds the APK.
 3. **Phase 3 — Coaching depth.** Trainer-approved plan library, progressive overload suggestions, food photo logging in production, wearable sync (Google Fit, Apple Health).
 4. **Phase 4 — Computer vision.** On-device form check for more lifts, rep tempo and range-of-motion scoring, coach review of recorded sets.
 5. **Phase 5 — Multi-branch scale.** Franchise onboarding, branch-level P&L, staff payroll and attendance, member transfers between branches, analytics warehouse.
