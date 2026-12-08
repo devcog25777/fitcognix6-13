@@ -821,4 +821,217 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get brLastMonth => 'ಕಳೆದ ತಿಂಗಳು';
+
+  @override
+  String get navMessages => 'ಸಂದೇಶಗಳು';
+
+  @override
+  String get navInbox => 'ಅಧಿಸೂಚನೆಗಳು';
+
+  @override
+  String get navPrivacy => 'ಗೌಪ್ಯತಾ ಕೇಂದ್ರ';
+
+  @override
+  String get commTabChallenges => 'ಸವಾಲುಗಳು';
+
+  @override
+  String get commTabActivities => 'ಚಟುವಟಿಕೆಗಳು';
+
+  @override
+  String get commTabStories => 'ಕಥೆಗಳು';
+
+  @override
+  String commMembers(int count) {
+    return '$count ಸದಸ್ಯರು';
+  }
+
+  @override
+  String commDaysBehind(int count) {
+    return '$count ದಿನ ಹಿಂದೆ — ಇಂದು ಗುರುತಿಸಿ';
+  }
+
+  @override
+  String get commChallengeBoard => 'ಸವಾಲಿನ ಲೀಡರ್‌ಬೋರ್ಡ್';
+
+  @override
+  String get commCompleted => 'ಪೂರ್ಣಗೊಂಡಿದೆ';
+
+  @override
+  String get commRsvp => 'RSVP ಮಾಡಿ';
+
+  @override
+  String get commGoing => 'ನೀವು ಹೋಗುತ್ತಿದ್ದೀರಿ';
+
+  @override
+  String commWaitlisted(int count) {
+    return 'ಕಾಯುವ ಪಟ್ಟಿ #$count';
+  }
+
+  @override
+  String get commLeave => 'ಬಿಡಿ';
+
+  @override
+  String commPlacesLeft(int count) {
+    return '$count ಸ್ಥಳ ಬಾಕಿ';
+  }
+
+  @override
+  String get commMap => 'ನಕ್ಷೆ';
+
+  @override
+  String get commHost => 'ಆತಿಥೇಯ';
+
+  @override
+  String get commShareStory => 'ನಿಮ್ಮ ಕಥೆ ಹಂಚಿಕೊಳ್ಳಿ';
+
+  @override
+  String get commStoryQuote => 'ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ (ಕನಿಷ್ಠ 20 ಅಕ್ಷರ)';
+
+  @override
+  String get commStoryWeeks => 'ವಾರಗಳು';
+
+  @override
+  String get commStoryBefore => 'ಮೊದಲು (kg)';
+
+  @override
+  String get commStoryAfter => 'ಈಗ (kg)';
+
+  @override
+  String get commConsentQuote =>
+      'FitCognix ನನ್ನ ಮೊದಲ ಹೆಸರು, ಫಲಿತಾಂಶ ಮತ್ತು ಮಾತನ್ನು ಪ್ರಕಟಿಸಲು ನಾನು ಒಪ್ಪುತ್ತೇನೆ.';
+
+  @override
+  String get commConsentPhotos =>
+      'ನನ್ನ ಮೊದಲು / ನಂತರದ ಫೋಟೋಗಳನ್ನೂ ತೋರಿಸಿ (ಐಚ್ಛಿಕ, ಹಿಂಪಡೆಯಬಹುದು).';
+
+  @override
+  String get commStoryPending => 'ತರಬೇತುದಾರರ ಅನುಮೋದನೆಗೆ ಕಾಯುತ್ತಿದೆ';
+
+  @override
+  String get commStorySent => 'ಕಥೆ ಅನುಮೋದನೆಗೆ ಕಳುಹಿಸಲಾಗಿದೆ';
+
+  @override
+  String get commWithdrawPhotos => 'ಫೋಟೋ ತೆಗೆದುಹಾಕಿ';
+
+  @override
+  String get commCheer => 'ಶಹಬ್ಬಾಸ್';
+
+  @override
+  String get commApprove => 'ಅನುಮೋದಿಸಿ';
+
+  @override
+  String get commSendBack => 'ಹಿಂದಕ್ಕೆ ಕಳುಹಿಸಿ';
+
+  @override
+  String get msgEmpty => 'ಇನ್ನೂ ಯಾವುದೇ ಸಂಭಾಷಣೆ ಇಲ್ಲ.';
+
+  @override
+  String get msgHint => 'ಸಂದೇಶ ಬರೆಯಿರಿ';
+
+  @override
+  String get msgSeen => 'ನೋಡಲಾಗಿದೆ';
+
+  @override
+  String get msgSafety =>
+      'ತುರ್ತು ಸ್ಥಿತಿಗೆ ಅಲ್ಲ. ಎದೆನೋವು, ಮೂರ್ಛೆ ಅಥವಾ ಗಾಯವಾದರೆ 112 ಕರೆ ಮಾಡಿ ಅಥವಾ ವೈದ್ಯರನ್ನು ಭೇಟಿ ಮಾಡಿ.';
+
+  @override
+  String get msgTrainer => 'ತರಬೇತುದಾರ';
+
+  @override
+  String get msgDietitian => 'ಆಹಾರ ತಜ್ಞ';
+
+  @override
+  String get inboxEmpty => 'ಎಲ್ಲವನ್ನೂ ಓದಿದ್ದೀರಿ.';
+
+  @override
+  String get inboxReadAll => 'ಎಲ್ಲವನ್ನೂ ಓದಿದೆ ಎಂದು ಗುರುತಿಸಿ';
+
+  @override
+  String get privIntro =>
+      'FitCognix ಏನು ಬಳಸಬಹುದು ಎಂದು ನೀವೇ ನಿರ್ಧರಿಸುತ್ತೀರಿ. ಪ್ರತಿ ಆಯ್ಕೆಗೆ ದಿನಾಂಕವಿದೆ, ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಿಸಬಹುದು (DPDP ಕಾಯ್ದೆ 2023).';
+
+  @override
+  String get privHealth => 'ಆರೋಗ್ಯ ಡೇಟಾ';
+
+  @override
+  String get privPhotos => 'ಫೋಟೋಗಳು';
+
+  @override
+  String get privAi => 'AI ಸಂಸ್ಕರಣೆ';
+
+  @override
+  String get privMarketing => 'ಆಫರ್ ಮತ್ತು ಮಾರ್ಕೆಟಿಂಗ್';
+
+  @override
+  String privSince(String date) {
+    return '$date ರಿಂದ';
+  }
+
+  @override
+  String get privAiOff =>
+      'AI ಆಫ್ ಆಗಿದೆ: ಗೌಪ್ಯತಾ ಕೇಂದ್ರದಲ್ಲಿ AI ಸಂಸ್ಕರಣೆಗೆ ಅನುಮತಿ ನೀಡುವವರೆಗೆ ಕೋಚ್, ಯೋಜನೆ ಕರಡು, ವಾರದ ವಿಮರ್ಶೆ ಮತ್ತು ಫೋಟೋ ಲಾಗಿಂಗ್ ನಿಂತಿವೆ.';
+
+  @override
+  String get privMinorDiet =>
+      '18 ವರ್ಷಕ್ಕಿಂತ ಕಡಿಮೆ ಸದಸ್ಯರಿಗೆ ಆಹಾರ ಯೋಜನೆ ತರಬೇತುದಾರ ಅಥವಾ ಆಹಾರ ತಜ್ಞರಿಂದ ಮಾತ್ರ — AI ಕರಡು ಇಲ್ಲ.';
+
+  @override
+  String get privExport => 'ನನ್ನ ಡೇಟಾ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ';
+
+  @override
+  String privExported(String size) {
+    return 'ನಿಮ್ಮ ಡೇಟಾ ಸಿದ್ಧ ($size KB). ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ಗೆ ನಕಲಿಸಲಾಗಿದೆ.';
+  }
+
+  @override
+  String get privDelete => 'ನನ್ನ ಖಾತೆ ಅಳಿಸಿ';
+
+  @override
+  String get privDeleteBody =>
+      'ಇದು ನಿಮ್ಮ ಆರೋಗ್ಯ, ವ್ಯಾಯಾಮ, ಆಹಾರ, ಫೋಟೋ, ಸಂದೇಶ ಮತ್ತು AI ಡೇಟಾವನ್ನು ಅಳಿಸಿ ಸೈನ್ ಔಟ್ ಮಾಡುತ್ತದೆ. ಕಾನೂನಿನಂತೆ GST ಇನ್‌ವಾಯ್ಸ್‌ಗಳನ್ನು 8 ವರ್ಷ ಇಡಲಾಗುತ್ತದೆ. ಖಚಿತಪಡಿಸಲು DELETE ಎಂದು ಟೈಪ್ ಮಾಡಿ.';
+
+  @override
+  String get privGuardian => 'ಪೋಷಕರು';
+
+  @override
+  String get privGuardianName => 'ಪೋಷಕರ ಹೆಸರು';
+
+  @override
+  String get privGuardianPhone => 'ಪೋಷಕರ ಫೋನ್';
+
+  @override
+  String get privGuardianConsent =>
+      'ನಾನು ಪೋಷಕ/ಪಾಲಕ, ಈ ಸದಸ್ಯತ್ವಕ್ಕೆ ಒಪ್ಪಿಗೆ ನೀಡುತ್ತೇನೆ.';
+
+  @override
+  String get privGuardianNeeded =>
+      '18 ಕ್ಕಿಂತ ಕಡಿಮೆ: ಪೋಷಕರ ಹೆಸರು, ಫೋನ್ ಮತ್ತು ಒಪ್ಪಿಗೆ ಅಗತ್ಯ.';
+
+  @override
+  String get progMuscle => 'ಸ್ನಾಯು ದ್ರವ್ಯರಾಶಿ';
+
+  @override
+  String get progVisceral => 'ಒಳಾಂಗ ಕೊಬ್ಬು';
+
+  @override
+  String get progBodyComp => 'ದೇಹ ಸಂಯೋಜನೆ';
+
+  @override
+  String progSinceFirst(String value) {
+    return 'ಮೊದಲ ಸ್ಕ್ಯಾನ್‌ನಿಂದ $value';
+  }
+
+  @override
+  String get progBandHealthy => 'ಆರೋಗ್ಯಕರ ಮಟ್ಟ (1–9)';
+
+  @override
+  String get progBandUpper => 'ಮೇಲಿನ ಮಟ್ಟ (10–12)';
+
+  @override
+  String get progBandHigh => 'ಹೆಚ್ಚು (13+) — ತರಬೇತುದಾರರೊಂದಿಗೆ ಮಾತನಾಡಿ';
+
+  @override
+  String get progNoScan =>
+      'ಇನ್ನೂ ಸ್ಕ್ಯಾನ್ ಇಲ್ಲ — ಸ್ಟುಡಿಯೋ ಸ್ಕ್ಯಾನರ್‌ನಿಂದ ಸ್ನಾಯು ಮತ್ತು ಒಳಾಂಗ ಕೊಬ್ಬು ಸೇರಿಸಿ.';
 }

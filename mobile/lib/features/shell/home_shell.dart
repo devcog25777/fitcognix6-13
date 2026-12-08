@@ -43,6 +43,10 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
   Widget build(BuildContext context) {
     final l = context.l;
     final staff = ref.watch(appProvider.select((s) => s?.role ?? AppRole.member)) != AppRole.member;
+    // Unread messages + notifications badge the More tab (both live behind it).
+    ref.watch(appProvider);
+    final c = ref.read(appProvider.notifier);
+    final badge = ref.read(appProvider) == null ? 0 : c.unreadMessages + c.unreadInbox;
     // Tab order on screen → shell branch. Trainers get a Desk tab before More.
     final tabs = [_today, _train, _nutrition, _progress, if (staff) _desk, _more];
     final selected = tabs.indexOf(widget.shell.currentIndex);
@@ -68,7 +72,11 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
               selectedIcon: const Icon(Icons.assignment_ind),
               label: l.navDesk,
             ),
-          NavigationDestination(icon: const Icon(Icons.grid_view_outlined), selectedIcon: const Icon(Icons.grid_view_rounded), label: l.navMore),
+          NavigationDestination(
+            icon: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: const Icon(Icons.grid_view_outlined)),
+            selectedIcon: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: const Icon(Icons.grid_view_rounded)),
+            label: l.navMore,
+          ),
         ],
       ),
     );

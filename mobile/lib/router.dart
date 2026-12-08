@@ -9,10 +9,13 @@ import 'features/classes/classes_screen.dart';
 import 'features/coach/coach_screen.dart';
 import 'features/community/community_screen.dart';
 import 'features/formcheck/form_check_screen.dart';
+import 'features/inbox/inbox_screen.dart';
 import 'features/membership/membership_screen.dart';
+import 'features/messages/messages_screen.dart';
 import 'features/more/more_screen.dart';
 import 'features/nutrition/nutrition_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'features/privacy/privacy_screen.dart';
 import 'features/progress/progress_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/shell/home_shell.dart';
@@ -95,6 +98,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/trainer', parentNavigatorKey: _rootKey, redirect: (c, s) => '/desk'),
       GoRoute(path: '/settings', parentNavigatorKey: _rootKey, builder: (c, s) => const SettingsScreen()),
       GoRoute(path: '/branches', parentNavigatorKey: _rootKey, builder: (c, s) => const BranchesScreen()),
+      GoRoute(path: '/messages', parentNavigatorKey: _rootKey, builder: (c, s) => const MessagesScreen()),
+      GoRoute(path: '/messages/:id', parentNavigatorKey: _rootKey, builder: (c, s) => ThreadScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/inbox', parentNavigatorKey: _rootKey, builder: (c, s) => const InboxScreen()),
+      GoRoute(path: '/privacy', parentNavigatorKey: _rootKey, builder: (c, s) => const PrivacyScreen()),
     ],
   );
 });

@@ -19,13 +19,19 @@ class MoreScreen extends ConsumerWidget {
     final s = ref.watch(appProvider)!;
     final p = s.profile;
     final branch = branchById[p.branchId];
+    final c = ref.read(appProvider.notifier);
+    final unreadMsg = c.unreadMessages;
+    final unreadInbox = c.unreadInbox;
     final items = [
       (Icons.event_available, l.navClasses, '/classes', 'Book, cancel, waitlist'),
       (Icons.badge_outlined, l.navMembership, '/membership', 'Card, plans, invoices'),
       (Icons.auto_awesome, l.navCoach, '/coach', 'Chat · voice · plans'),
-      (Icons.emoji_events_outlined, l.navCommunity, '/community', 'Challenges, leaderboard'),
+      (Icons.emoji_events_outlined, l.navCommunity, '/community', 'Challenges, activities, stories'),
+      (Icons.chat_bubble_outline, l.navMessages, '/messages', unreadMsg > 0 ? '$unreadMsg unread' : 'Trainer & dietitian'),
+      (Icons.notifications_none, l.navInbox, '/inbox', unreadInbox > 0 ? '$unreadInbox unread' : 'All caught up'),
       (Icons.accessibility_new, l.navFormcheck, '/form-check', 'Squat & push-up reps'),
       if (s.role == AppRole.manager || s.role == AppRole.admin || s.role == AppRole.owner) (Icons.storefront_outlined, l.navBranches, '/branches', s.role == AppRole.manager ? 'Your branch at a glance' : 'Switch · P&L · staff'),
+      (Icons.lock_outline, l.navPrivacy, '/privacy', 'Consents, export, delete'),
       (Icons.tune, l.navSettings, '/settings', 'Language, theme, data'),
     ];
     return FcPage(
@@ -68,6 +74,7 @@ class MoreScreen extends ConsumerWidget {
                 Rise(
                   index: i + 1,
                   child: FcCard(
+                    key: Key('more-$path'),
                     onTap: () => context.push(path),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Container(

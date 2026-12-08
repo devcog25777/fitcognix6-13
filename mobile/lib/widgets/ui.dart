@@ -266,7 +266,7 @@ class Tag extends StatelessWidget {
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 12, color: filled ? FcColors.voltInk : c), const SizedBox(width: 4)],
-        Text(text, style: context.tt.labelMedium?.copyWith(fontSize: 11, color: filled ? FcColors.voltInk : c, letterSpacing: 0.2)),
+        Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelMedium?.copyWith(fontSize: 11, color: filled ? FcColors.voltInk : c, letterSpacing: 0.2))),
       ]),
     );
   }

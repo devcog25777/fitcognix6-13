@@ -75,6 +75,28 @@ class FitCognixApi {
   Future<List<Json>> wearables({int days = 30}) => _call(() => dio.get('wearables', queryParameters: {'days': days}), _list);
   Future<Json> eraseWearables() => _call(() => dio.delete('wearables'));
 
+  // ---- community, messaging, inbox and privacy (Phase 6) ---------------------
+  Future<List<Json>> challengeTemplates() => _call(() => dio.get('challenges/templates'), _list);
+  Future<Json> joinTemplate(String templateId) => _call(() => dio.post('challenges/templates/$templateId/join'));
+  Future<List<Json>> challengeBoard(String challengeId) => _call(() => dio.get('challenges/$challengeId/leaderboard'), _list);
+  Future<List<Json>> events() => _call(() => dio.get('events'), _list);
+  Future<Json> rsvp(String eventId) => _call(() => dio.post('events/$eventId/rsvp'));
+  Future<Json> cancelRsvp(String eventId) => _call(() => dio.delete('events/$eventId/rsvp'));
+  Future<List<Json>> stories() => _call(() => dio.get('stories'), _list);
+  Future<Json> submitStory(Json dto) => _call(() => dio.post('stories', data: dto));
+  Future<Json> cheerStory(String id) => _call(() => dio.post('stories/$id/cheer'));
+  Future<List<Json>> threads() => _call(() => dio.get('messages/threads'), _list);
+  Future<Json> openThread({String? staffUserId, String? memberId}) =>
+      _call(() => dio.post('messages/threads', data: {'staffUserId': ?staffUserId, 'memberId': ?memberId}));
+  Future<Json> readThread(String id) => _call(() => dio.get('messages/threads/$id'));
+  Future<Json> sendMessage(String id, String body) => _call(() => dio.post('messages/threads/$id', data: {'body': body}));
+  Future<List<Json>> inbox() => _call(() => dio.get('notifications'), _list);
+  Future<void> readNotification(String id) => _call(() => dio.patch('notifications/$id/read'), (_) {});
+  Future<void> readAllNotifications() => _call(() => dio.post('notifications/read-all'), (_) {});
+  Future<Json> privacyConsents() => _call(() => dio.get('privacy/consents'));
+  Future<Json> exportMyData() => _call(() => dio.get('privacy/export'));
+  Future<Json> deleteAccount() => _call(() => dio.delete('privacy/account', data: {'confirm': 'DELETE'}));
+
   // ---- form check (Phase 4) ----------------------------------------------
   Future<Json> saveFormSession(Json summary) => _call(() => dio.post('form-sessions', data: summary));
   Future<List<Json>> formSessions({String? memberId}) => _call(() => dio.get('form-sessions', queryParameters: {'memberId': ?memberId}), _list);

@@ -13,6 +13,7 @@ import '../../state/app_controller.dart';
 import '../../state/providers.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/ui.dart';
+import '../inbox/inbox_screen.dart';
 
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
@@ -43,6 +44,7 @@ class TodayScreen extends ConsumerWidget {
       eyebrow: fmtDate(t, 'EEEE, d MMMM'),
       onRefresh: c.refreshFromServer,
       actions: [
+        const InboxBell(),
         Padding(
           padding: const EdgeInsets.only(right: 4),
           child: Tag('$st ${l.dashDays}', icon: Icons.local_fire_department, color: st > 0 ? FcColors.warn : fc.text3),

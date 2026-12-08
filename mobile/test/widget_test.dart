@@ -101,7 +101,7 @@ void main() {
           ..setTheme(theme);
         await tester.pumpAndSettle();
         final router = c.read(routerProvider);
-        for (final path in ['/today', '/train', '/nutrition', '/progress', '/more', '/desk', '/classes', '/membership', '/community', '/coach', '/form-check', '/settings', '/session']) {
+        for (final path in ['/today', '/train', '/nutrition', '/progress', '/more', '/desk', '/classes', '/membership', '/community', '/coach', '/form-check', '/settings', '/session', '/messages', '/messages/th-me-kiran', '/inbox', '/privacy']) {
           router.go(path);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: path);

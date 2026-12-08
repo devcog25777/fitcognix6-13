@@ -4,6 +4,7 @@ import '../core/util.dart';
 import 'app_state.dart';
 import 'catalog.dart';
 import 'models.dart';
+import 'phase6.dart';
 
 const branches = [
   Branch(id: 'hbl-vid', name: 'Vidyanagar', city: 'Hubballi'),
@@ -197,6 +198,9 @@ List<MealLog> _makeMeals(DateTime now) {
   return out;
 }
 
+/// Monthly body-composition scans (week index → muscle kg, visceral fat level), like the web demo.
+const _scans = {0: (33.1, 12.0), 4: (33.4, 11.0), 8: (33.8, 10.0), 10: (33.9, 9.0)};
+
 List<BodyEntry> _makeBody(DateTime now) {
   const weights = [86.4, 86.0, 85.3, 84.9, 84.6, 83.8, 83.5, 82.9, 82.2, 81.9, 81.2];
   double r1(double v) => (v * 10).round() / 10;
@@ -211,6 +215,8 @@ List<BodyEntry> _makeBody(DateTime now) {
         chestCm: r1(104 - n * 0.3),
         armCm: r1(35 + n * 0.08),
         thighCm: r1(60 - n * 0.25),
+        muscleKg: _scans[n]?.$1,
+        visceralFat: _scans[n]?.$2,
       ),
   ];
 }
@@ -262,11 +268,12 @@ AppState createSeed(Catalog cat, {DateTime? clock}) {
       SessionNote(id: 's2', trainerId: 't-kiran', memberId: 'm1004', date: isoDate(addDays(now, -2)), kind: 'PT', notes: 'Deadlift 100 kg × 5 clean. Bump 2.5 kg next week.'),
       SessionNote(id: 's3', trainerId: 't-kiran', memberId: 'm1009', date: isoDate(addDays(now, -1)), kind: 'Assessment', notes: 'Monthly scan: −1.4 kg, waist −2 cm.'),
     ],
-    challenges: [
+    p6: Phase6.seed(now),
+    challenges: withTemplates([
       Challenge(id: 'ch7', days: 7, title: '7-day hydration', metric: '10 glasses a day', joinedOn: isoDate(addDays(now, -4)), doneDays: 3),
       Challenge(id: 'ch30', days: 30, title: '30-day 10k steps', metric: '10,000 steps daily', joinedOn: isoDate(addDays(now, -18)), doneDays: 15),
       Challenge(id: 'ch90', days: 90, title: '90-day transformation', metric: 'Train 4× a week, log meals', doneDays: 0),
-    ],
+    ]),
     checkins: [for (var n = 1; n < 30; n++) if (n != 13 && n != 21) isoDate(addDays(now, -n))],
     steps: {for (var n = 0; n < 7; n++) isoDate(addDays(mon, n)): n <= weekdayIdx(now) ? 6400 + (n * 1370) % 5200 : 0},
   );

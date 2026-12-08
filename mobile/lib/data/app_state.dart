@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'phase6.dart';
 
 /// `manager` runs one branch (Phase 5); `admin` doubles as the owner in the offline demo.
 enum AppRole { member, trainer, manager, admin, owner }
@@ -29,7 +30,8 @@ class AppState {
     required this.checkins,
     required this.steps,
     this.signedIn = false,
-  });
+    Phase6? p6,
+  }) : p6 = p6 ?? Phase6.empty();
 
   AppRole role;
   String lang; // en | hi | kn
@@ -51,6 +53,9 @@ class AppState {
   List<Challenge> challenges;
   List<String> checkins;
   Map<String, int> steps;
+
+  /// Phase 6: activities, stories, threads, inbox, consents and guardian.
+  Phase6 p6;
 
   /// Shallow copy so Riverpod sees a new object after an in-place update.
   AppState touch() => AppState(
@@ -74,6 +79,7 @@ class AppState {
         challenges: List.of(challenges),
         checkins: List.of(checkins),
         steps: Map.of(steps),
+        p6: p6.copy(),
       );
 
   Json toJson() => {
@@ -98,6 +104,7 @@ class AppState {
         'challenges': challenges.map((e) => e.toJson()).toList(),
         'checkins': checkins,
         'steps': steps,
+        'p6': p6.toJson(),
       };
 
   factory AppState.fromJson(Json j) {
@@ -121,9 +128,11 @@ class AppState {
       aiPlans: list('aiPlans', AiPlan.fromJson),
       chat: list('chat', ChatMsg.fromJson),
       sessions: list('sessions', SessionNote.fromJson),
-      challenges: list('challenges', Challenge.fromJson),
+      challenges: withTemplates(list('challenges', Challenge.fromJson)),
       checkins: (j['checkins'] as List? ?? const []).map((e) => '$e').toList(),
       steps: ints('steps'),
+      // Caches written before Phase 6 have no `p6`: the offline demo gets the demo studio, live mode starts empty.
+      p6: j['p6'] is Map ? Phase6.fromJson((j['p6'] as Map).cast<String, dynamic>()) : (j['source'] == 'live' ? null : Phase6.seed(DateTime.now())),
     );
   }
 }

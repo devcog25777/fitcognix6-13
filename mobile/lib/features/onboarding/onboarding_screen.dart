@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../domain/community.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/ui.dart';
 
@@ -48,6 +49,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String _level = 'beginner';
   String _goal = 'general';
   final Map<String, bool> _parq = {};
+  // Under-18s: a parent or guardian's name, phone and consent (Phase 6).
+  final _gName = TextEditingController();
+  final _gPhone = TextEditingController();
+  bool _gConsent = false;
 
   @override
   void initState() {
@@ -60,11 +65,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void dispose() {
     _pages.dispose();
     _name.dispose();
+    _gName.dispose();
+    _gPhone.dispose();
     super.dispose();
   }
 
   bool get _flagged => _parq.values.any((v) => v);
-  bool get _canNext => switch (_step) { 0 => _name.text.trim().length >= 2, 2 => _parq.length == parqKeys.length, _ => true };
+  bool get _guardianOk => guardianValid(_age, name: _gName.text, phone: _gPhone.text, consent: _gConsent);
+  bool get _canNext => switch (_step) { 0 => _name.text.trim().length >= 2 && _guardianOk, 2 => _parq.length == parqKeys.length, _ => true };
 
   void _go(int to) {
     HapticFeedback.selectionClick();
@@ -75,6 +83,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _finish() {
     HapticFeedback.heavyImpact();
     final s = ref.read(appProvider)!;
+    if (_age < 18) ref.read(appProvider.notifier).setGuardian(name: _gName.text, phone: _gPhone.text, consent: _gConsent);
     ref.read(appProvider.notifier).completeOnboarding(
           name: _name.text,
           phone: s.profile.phone,
@@ -172,7 +181,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _stepper(l.onbHeight, _height.round().toString(), () => setState(() => _height = (_height - 1).clamp(120, 220)), () => setState(() => _height = (_height + 1).clamp(120, 220))),
         const Gap(8),
         _stepper(l.onbWeight, _weight.toStringAsFixed(1), () => setState(() => _weight = (_weight - 0.5).clamp(30, 250)), () => setState(() => _weight = (_weight + 0.5).clamp(30, 250))),
-        if (_age < 18) ...[const Gap(12), Note('Members under 18 train only with a parent’s consent and a trainer present.', kind: NoteKind.warn)],
+        if (_age < 18) ...[
+          const Gap(12),
+          Note('Members under 18 train only with a parent’s consent and a trainer present. ${l.privMinorDiet}', kind: NoteKind.warn),
+          const Gap(10),
+          Text(l.privGuardian, style: context.tt.labelMedium),
+          const Gap(6),
+          TextField(key: const Key('onb-guardian-name'), controller: _gName, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: l.privGuardianName)),
+          const Gap(8),
+          TextField(key: const Key('onb-guardian-phone'), controller: _gPhone, keyboardType: TextInputType.phone, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: l.privGuardianPhone)),
+          CheckboxListTile(
+            key: const Key('onb-guardian-consent'),
+            contentPadding: EdgeInsets.zero,
+            value: _gConsent,
+            onChanged: (v) => setState(() => _gConsent = v ?? false),
+            title: Text(l.privGuardianConsent, style: context.tt.bodyMedium),
+          ),
+        ],
         const Gap(16),
         Text(l.onbDiet, style: context.tt.labelMedium),
         const Gap(8),

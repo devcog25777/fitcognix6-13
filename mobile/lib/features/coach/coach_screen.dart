@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n.dart';
@@ -46,7 +47,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
 
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _input.text).trim();
-    if (text.isEmpty || _thinking) return;
+    if (text.isEmpty || _thinking || !ref.read(appProvider)!.p6.aiAllowed) return;
     final s = ref.read(appProvider)!;
     final c = ref.read(appProvider.notifier);
     _input.clear();
@@ -98,6 +99,12 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
   Future<void> _draft(String kind) async {
     final s = ref.read(appProvider)!;
     final c = ref.read(appProvider.notifier);
+    // No AI without AI consent; no AI diet drafts for members under 18 (trainer / dietitian plans only).
+    if (!s.p6.aiAllowed) return;
+    if (kind == 'diet' && !c.aiDietAllowed) {
+      toast(context, context.l.privMinorDiet);
+      return;
+    }
     setState(() => _thinking = true);
     String content;
     var provider = 'Offline coach';
@@ -139,6 +146,16 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     final fc = context.fc;
     final s = ref.watch(appProvider)!;
     final chat = s.chat;
+    if (!s.p6.aiAllowed) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l.navCoach.toUpperCase())),
+        body: ListView(padding: const EdgeInsets.all(20), children: [
+          Note(l.privAiOff, kind: NoteKind.warn, title: l.privAi),
+          const Gap(14),
+          FilledButton.icon(key: const Key('coach-open-privacy'), onPressed: () => context.push('/privacy'), icon: const Icon(Icons.lock_outline), label: Text(l.navPrivacy)),
+        ]),
+      );
+    }
     final prompts = switch (s.lang) {
       'hi' => ['आज क्या खाऊँ?', 'स्क्वाट में घुटने दर्द करते हैं', 'प्रोटीन कैसे बढ़ाऊँ?'],
       'kn' => ['ಇಂದು ಏನು ತಿನ್ನಲಿ?', 'ಪ್ರೋಟೀನ್ ಹೆಚ್ಚಿಸುವುದು ಹೇಗೆ?', 'ವಿಶ್ರಾಂತಿ ದಿನ ಏನು ಮಾಡಲಿ?'],

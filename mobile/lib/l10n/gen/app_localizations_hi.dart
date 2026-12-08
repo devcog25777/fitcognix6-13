@@ -816,4 +816,217 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get brLastMonth => 'पिछला महीना';
+
+  @override
+  String get navMessages => 'संदेश';
+
+  @override
+  String get navInbox => 'सूचनाएँ';
+
+  @override
+  String get navPrivacy => 'गोपनीयता केंद्र';
+
+  @override
+  String get commTabChallenges => 'चुनौतियाँ';
+
+  @override
+  String get commTabActivities => 'गतिविधियाँ';
+
+  @override
+  String get commTabStories => 'कहानियाँ';
+
+  @override
+  String commMembers(int count) {
+    return '$count सदस्य';
+  }
+
+  @override
+  String commDaysBehind(int count) {
+    return '$count दिन पीछे — आज टिक करें';
+  }
+
+  @override
+  String get commChallengeBoard => 'चुनौती लीडरबोर्ड';
+
+  @override
+  String get commCompleted => 'पूरा हुआ';
+
+  @override
+  String get commRsvp => 'RSVP करें';
+
+  @override
+  String get commGoing => 'आप जा रहे हैं';
+
+  @override
+  String commWaitlisted(int count) {
+    return 'प्रतीक्षा सूची #$count';
+  }
+
+  @override
+  String get commLeave => 'छोड़ें';
+
+  @override
+  String commPlacesLeft(int count) {
+    return '$count जगह बाकी';
+  }
+
+  @override
+  String get commMap => 'नक्शा';
+
+  @override
+  String get commHost => 'होस्ट';
+
+  @override
+  String get commShareStory => 'अपनी कहानी साझा करें';
+
+  @override
+  String get commStoryQuote => 'अपने शब्दों में (कम से कम 20 अक्षर)';
+
+  @override
+  String get commStoryWeeks => 'सप्ताह';
+
+  @override
+  String get commStoryBefore => 'पहले (kg)';
+
+  @override
+  String get commStoryAfter => 'अब (kg)';
+
+  @override
+  String get commConsentQuote =>
+      'मैं सहमत हूँ कि FitCognix मेरा पहला नाम, परिणाम और उद्धरण प्रकाशित कर सकता है।';
+
+  @override
+  String get commConsentPhotos =>
+      'मेरी पहले / बाद की तस्वीरें भी दिखाएँ (वैकल्पिक, वापस ले सकते हैं)।';
+
+  @override
+  String get commStoryPending => 'ट्रेनर की मंज़ूरी का इंतज़ार';
+
+  @override
+  String get commStorySent => 'कहानी मंज़ूरी के लिए भेजी गई';
+
+  @override
+  String get commWithdrawPhotos => 'तस्वीरें हटाएँ';
+
+  @override
+  String get commCheer => 'शाबाशी';
+
+  @override
+  String get commApprove => 'मंज़ूर करें';
+
+  @override
+  String get commSendBack => 'वापस भेजें';
+
+  @override
+  String get msgEmpty => 'अभी कोई बातचीत नहीं।';
+
+  @override
+  String get msgHint => 'संदेश लिखें';
+
+  @override
+  String get msgSeen => 'देखा गया';
+
+  @override
+  String get msgSafety =>
+      'आपात स्थिति के लिए नहीं। सीने में दर्द, बेहोशी या चोट पर 112 पर कॉल करें या डॉक्टर से मिलें।';
+
+  @override
+  String get msgTrainer => 'ट्रेनर';
+
+  @override
+  String get msgDietitian => 'आहार विशेषज्ञ';
+
+  @override
+  String get inboxEmpty => 'सब पढ़ लिया गया।';
+
+  @override
+  String get inboxReadAll => 'सब पढ़ा हुआ करें';
+
+  @override
+  String get privIntro =>
+      'FitCognix क्या उपयोग करे, यह आप तय करते हैं। हर विकल्प दिनांकित है और कभी भी बदला जा सकता है (DPDP अधिनियम 2023)।';
+
+  @override
+  String get privHealth => 'स्वास्थ्य डेटा';
+
+  @override
+  String get privPhotos => 'तस्वीरें';
+
+  @override
+  String get privAi => 'AI प्रोसेसिंग';
+
+  @override
+  String get privMarketing => 'ऑफ़र और मार्केटिंग';
+
+  @override
+  String privSince(String date) {
+    return '$date से';
+  }
+
+  @override
+  String get privAiOff =>
+      'AI बंद है: गोपनीयता केंद्र में AI प्रोसेसिंग की अनुमति देने तक कोच, प्लान ड्राफ्ट, साप्ताहिक समीक्षा और फोटो लॉगिंग रुकी हैं।';
+
+  @override
+  String get privMinorDiet =>
+      '18 से कम उम्र के सदस्यों को डाइट प्लान केवल ट्रेनर या आहार विशेषज्ञ से मिलते हैं — AI डाइट ड्राफ्ट नहीं।';
+
+  @override
+  String get privExport => 'मेरा डेटा डाउनलोड करें';
+
+  @override
+  String privExported(String size) {
+    return 'आपका डेटा तैयार है ($size KB)। क्लिपबोर्ड पर कॉपी किया गया।';
+  }
+
+  @override
+  String get privDelete => 'मेरा खाता हटाएँ';
+
+  @override
+  String get privDeleteBody =>
+      'इससे आपका स्वास्थ्य, वर्कआउट, भोजन, फोटो, संदेश और AI डेटा मिट जाएगा और आप साइन आउट हो जाएँगे। GST चालान कानून के अनुसार 8 साल रखे जाते हैं। पुष्टि के लिए DELETE लिखें।';
+
+  @override
+  String get privGuardian => 'अभिभावक';
+
+  @override
+  String get privGuardianName => 'अभिभावक का नाम';
+
+  @override
+  String get privGuardianPhone => 'अभिभावक का फ़ोन';
+
+  @override
+  String get privGuardianConsent =>
+      'मैं माता-पिता या अभिभावक हूँ और इस सदस्यता के लिए सहमति देता/देती हूँ।';
+
+  @override
+  String get privGuardianNeeded =>
+      '18 से कम: अभिभावक का नाम, फ़ोन और सहमति ज़रूरी है।';
+
+  @override
+  String get progMuscle => 'मांसपेशी द्रव्यमान';
+
+  @override
+  String get progVisceral => 'आंत की चर्बी';
+
+  @override
+  String get progBodyComp => 'शरीर संरचना';
+
+  @override
+  String progSinceFirst(String value) {
+    return 'पहले स्कैन से $value';
+  }
+
+  @override
+  String get progBandHealthy => 'स्वस्थ सीमा (1–9)';
+
+  @override
+  String get progBandUpper => 'ऊपरी सीमा (10–12)';
+
+  @override
+  String get progBandHigh => 'अधिक (13+) — ट्रेनर से बात करें';
+
+  @override
+  String get progNoScan =>
+      'अभी कोई स्कैन नहीं — स्टूडियो स्कैनर से मांसपेशी और आंत की चर्बी जोड़ें।';
 }

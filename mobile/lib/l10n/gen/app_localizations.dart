@@ -1638,6 +1638,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last month'**
   String get brLastMonth;
+
+  /// No description provided for @navMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get navMessages;
+
+  /// No description provided for @navInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get navInbox;
+
+  /// No description provided for @navPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy centre'**
+  String get navPrivacy;
+
+  /// No description provided for @commTabChallenges.
+  ///
+  /// In en, this message translates to:
+  /// **'Challenges'**
+  String get commTabChallenges;
+
+  /// No description provided for @commTabActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get commTabActivities;
+
+  /// No description provided for @commTabStories.
+  ///
+  /// In en, this message translates to:
+  /// **'Stories'**
+  String get commTabStories;
+
+  /// No description provided for @commMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} members'**
+  String commMembers(int count);
+
+  /// No description provided for @commDaysBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days behind — check off today to catch up'**
+  String commDaysBehind(int count);
+
+  /// No description provided for @commChallengeBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Challenge leaderboard'**
+  String get commChallengeBoard;
+
+  /// No description provided for @commCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get commCompleted;
+
+  /// No description provided for @commRsvp.
+  ///
+  /// In en, this message translates to:
+  /// **'RSVP'**
+  String get commRsvp;
+
+  /// No description provided for @commGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re going'**
+  String get commGoing;
+
+  /// No description provided for @commWaitlisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Waitlist #{count}'**
+  String commWaitlisted(int count);
+
+  /// No description provided for @commLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get commLeave;
+
+  /// No description provided for @commPlacesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} places left'**
+  String commPlacesLeft(int count);
+
+  /// No description provided for @commMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get commMap;
+
+  /// No description provided for @commHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get commHost;
+
+  /// No description provided for @commShareStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your story'**
+  String get commShareStory;
+
+  /// No description provided for @commStoryQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'In your words (at least 20 characters)'**
+  String get commStoryQuote;
+
+  /// No description provided for @commStoryWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks'**
+  String get commStoryWeeks;
+
+  /// No description provided for @commStoryBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before (kg)'**
+  String get commStoryBefore;
+
+  /// No description provided for @commStoryAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Now (kg)'**
+  String get commStoryAfter;
+
+  /// No description provided for @commConsentQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree FitCognix may publish my first name, result and quote.'**
+  String get commConsentQuote;
+
+  /// No description provided for @commConsentPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Also show my before / after photos (optional, can be withdrawn).'**
+  String get commConsentPhotos;
+
+  /// No description provided for @commStoryPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for trainer approval'**
+  String get commStoryPending;
+
+  /// No description provided for @commStorySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Story sent for approval'**
+  String get commStorySent;
+
+  /// No description provided for @commWithdrawPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photos'**
+  String get commWithdrawPhotos;
+
+  /// No description provided for @commCheer.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheer'**
+  String get commCheer;
+
+  /// No description provided for @commApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get commApprove;
+
+  /// No description provided for @commSendBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back'**
+  String get commSendBack;
+
+  /// No description provided for @msgEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet.'**
+  String get msgEmpty;
+
+  /// No description provided for @msgHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message'**
+  String get msgHint;
+
+  /// No description provided for @msgSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get msgSeen;
+
+  /// No description provided for @msgSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for emergencies. For chest pain, fainting or injury call 112 or see a doctor.'**
+  String get msgSafety;
+
+  /// No description provided for @msgTrainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Trainer'**
+  String get msgTrainer;
+
+  /// No description provided for @msgDietitian.
+  ///
+  /// In en, this message translates to:
+  /// **'Dietitian'**
+  String get msgDietitian;
+
+  /// No description provided for @inboxEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re all caught up.'**
+  String get inboxEmpty;
+
+  /// No description provided for @inboxReadAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get inboxReadAll;
+
+  /// No description provided for @privIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'You decide what FitCognix may use. Each choice is dated and you can change it any time (DPDP Act 2023).'**
+  String get privIntro;
+
+  /// No description provided for @privHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health data'**
+  String get privHealth;
+
+  /// No description provided for @privPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get privPhotos;
+
+  /// No description provided for @privAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI processing'**
+  String get privAi;
+
+  /// No description provided for @privMarketing.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers & marketing'**
+  String get privMarketing;
+
+  /// No description provided for @privSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {date}'**
+  String privSince(String date);
+
+  /// No description provided for @privAiOff.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is off: the coach, plan drafts, weekly review and photo logging are paused until you allow AI processing in the Privacy centre.'**
+  String get privAiOff;
+
+  /// No description provided for @privMinorDiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Members under 18 get diet plans from a trainer or dietitian only — no AI diet drafts.'**
+  String get privMinorDiet;
+
+  /// No description provided for @privExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Download my data'**
+  String get privExport;
+
+  /// No description provided for @privExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data is ready ({size} KB). Copied to the clipboard.'**
+  String privExported(String size);
+
+  /// No description provided for @privDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get privDelete;
+
+  /// No description provided for @privDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This erases your health, workout, food, photo, message and AI data and signs you out. GST invoices are kept for 8 years as the law requires. Type DELETE to confirm.'**
+  String get privDeleteBody;
+
+  /// No description provided for @privGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent / guardian'**
+  String get privGuardian;
+
+  /// No description provided for @privGuardianName.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian’s name'**
+  String get privGuardianName;
+
+  /// No description provided for @privGuardianPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian’s phone'**
+  String get privGuardianPhone;
+
+  /// No description provided for @privGuardianConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'I am the parent or guardian and I consent to this membership.'**
+  String get privGuardianConsent;
+
+  /// No description provided for @privGuardianNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 18: a parent or guardian must give their name, phone and consent.'**
+  String get privGuardianNeeded;
+
+  /// No description provided for @progMuscle.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle mass'**
+  String get progMuscle;
+
+  /// No description provided for @progVisceral.
+  ///
+  /// In en, this message translates to:
+  /// **'Visceral fat'**
+  String get progVisceral;
+
+  /// No description provided for @progBodyComp.
+  ///
+  /// In en, this message translates to:
+  /// **'Body composition'**
+  String get progBodyComp;
+
+  /// No description provided for @progSinceFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} since first scan'**
+  String progSinceFirst(String value);
+
+  /// No description provided for @progBandHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy range (1–9)'**
+  String get progBandHealthy;
+
+  /// No description provided for @progBandUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper range (10–12)'**
+  String get progBandUpper;
+
+  /// No description provided for @progBandHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High (13+) — talk to your trainer'**
+  String get progBandHigh;
+
+  /// No description provided for @progNoScan.
+  ///
+  /// In en, this message translates to:
+  /// **'No scan yet — add muscle mass and visceral fat from the studio scanner.'**
+  String get progNoScan;
 }
 
 class _AppLocalizationsDelegate

@@ -341,5 +341,117 @@
   "brPendingTransfers": "Pending transfers",
   "brFranchise": "Franchise",
   "brCompany": "Company-owned",
-  "brLastMonth": "Last month"
+  "brLastMonth": "Last month",
+  "navMessages": "Messages",
+  "navInbox": "Notifications",
+  "navPrivacy": "Privacy centre",
+  "commTabChallenges": "Challenges",
+  "commTabActivities": "Activities",
+  "commTabStories": "Stories",
+  "commMembers": "{count} members",
+  "@commMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commDaysBehind": "{count} days behind — check off today to catch up",
+  "@commDaysBehind": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commChallengeBoard": "Challenge leaderboard",
+  "commCompleted": "Completed",
+  "commRsvp": "RSVP",
+  "commGoing": "You’re going",
+  "commWaitlisted": "Waitlist #{count}",
+  "@commWaitlisted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commLeave": "Leave",
+  "commPlacesLeft": "{count} places left",
+  "@commPlacesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commMap": "Map",
+  "commHost": "Host",
+  "commShareStory": "Share your story",
+  "commStoryQuote": "In your words (at least 20 characters)",
+  "commStoryWeeks": "Weeks",
+  "commStoryBefore": "Before (kg)",
+  "commStoryAfter": "Now (kg)",
+  "commConsentQuote": "I agree FitCognix may publish my first name, result and quote.",
+  "commConsentPhotos": "Also show my before / after photos (optional, can be withdrawn).",
+  "commStoryPending": "Waiting for trainer approval",
+  "commStorySent": "Story sent for approval",
+  "commWithdrawPhotos": "Remove photos",
+  "commCheer": "Cheer",
+  "commApprove": "Approve",
+  "commSendBack": "Send back",
+  "msgEmpty": "No conversations yet.",
+  "msgHint": "Write a message",
+  "msgSeen": "Seen",
+  "msgSafety": "Not for emergencies. For chest pain, fainting or injury call 112 or see a doctor.",
+  "msgTrainer": "Trainer",
+  "msgDietitian": "Dietitian",
+  "inboxEmpty": "You’re all caught up.",
+  "inboxReadAll": "Mark all read",
+  "privIntro": "You decide what FitCognix may use. Each choice is dated and you can change it any time (DPDP Act 2023).",
+  "privHealth": "Health data",
+  "privPhotos": "Photos",
+  "privAi": "AI processing",
+  "privMarketing": "Offers & marketing",
+  "privSince": "since {date}",
+  "@privSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "privAiOff": "AI is off: the coach, plan drafts, weekly review and photo logging are paused until you allow AI processing in the Privacy centre.",
+  "privMinorDiet": "Members under 18 get diet plans from a trainer or dietitian only — no AI diet drafts.",
+  "privExport": "Download my data",
+  "privExported": "Your data is ready ({size} KB). Copied to the clipboard.",
+  "@privExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "privDelete": "Delete my account",
+  "privDeleteBody": "This erases your health, workout, food, photo, message and AI data and signs you out. GST invoices are kept for 8 years as the law requires. Type DELETE to confirm.",
+  "privGuardian": "Parent / guardian",
+  "privGuardianName": "Guardian’s name",
+  "privGuardianPhone": "Guardian’s phone",
+  "privGuardianConsent": "I am the parent or guardian and I consent to this membership.",
+  "privGuardianNeeded": "Under 18: a parent or guardian must give their name, phone and consent.",
+  "progMuscle": "Muscle mass",
+  "progVisceral": "Visceral fat",
+  "progBodyComp": "Body composition",
+  "progSinceFirst": "{value} since first scan",
+  "@progSinceFirst": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "progBandHealthy": "Healthy range (1–9)",
+  "progBandUpper": "Upper range (10–12)",
+  "progBandHigh": "High (13+) — talk to your trainer",
+  "progNoScan": "No scan yet — add muscle mass and visceral fat from the studio scanner."
 }

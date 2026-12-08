@@ -249,14 +249,18 @@ class MealLog {
 }
 
 class BodyEntry {
-  BodyEntry({required this.date, required this.weightKg, this.waistCm, this.neckCm, this.hipCm, this.chestCm, this.armCm, this.thighCm});
+  BodyEntry({required this.date, required this.weightKg, this.waistCm, this.neckCm, this.hipCm, this.chestCm, this.armCm, this.thighCm, this.muscleKg, this.visceralFat});
   final String date;
   final double weightKg;
   final double? waistCm, neckCm, hipCm, chestCm, armCm, thighCm;
+
+  /// Body-composition scan (Phase 6): muscle mass in kg and visceral fat level (1–59 scale).
+  final double? muscleKg, visceralFat;
   Json toJson() => {
         'date': date, 'weightKg': weightKg,
         if (waistCm != null) 'waistCm': waistCm, if (neckCm != null) 'neckCm': neckCm, if (hipCm != null) 'hipCm': hipCm,
         if (chestCm != null) 'chestCm': chestCm, if (armCm != null) 'armCm': armCm, if (thighCm != null) 'thighCm': thighCm,
+        if (muscleKg != null) 'muscleKg': muscleKg, if (visceralFat != null) 'visceralFat': visceralFat,
       };
   factory BodyEntry.fromJson(Json j) => BodyEntry(
         date: '${j['date']}'.substring(0, 10),
@@ -267,6 +271,8 @@ class BodyEntry {
         chestCm: _dn(j['chestCm']),
         armCm: _dn(j['armCm']),
         thighCm: _dn(j['thighCm']),
+        muscleKg: _dn(j['muscleKg']),
+        visceralFat: _dn(j['visceralFat']),
       );
 }
 
@@ -469,12 +475,15 @@ class SessionNote {
 }
 
 class Challenge {
-  Challenge({required this.id, required this.days, required this.title, required this.metric, this.joinedOn, required this.doneDays, this.lastCheck});
+  Challenge({required this.id, required this.days, required this.title, required this.metric, this.joinedOn, required this.doneDays, this.lastCheck, this.template});
   final String id, title, metric;
+
+  /// Ready-made template id (Phase 6); for demo rows it equals [id].
+  final String? template;
   final int days;
   String? joinedOn, lastCheck;
   int doneDays;
-  Json toJson() => {'id': id, 'days': days, 'title': title, 'metric': metric, 'joinedOn': joinedOn, 'doneDays': doneDays, 'lastCheck': lastCheck};
+  Json toJson() => {'id': id, 'days': days, 'title': title, 'metric': metric, 'joinedOn': joinedOn, 'doneDays': doneDays, 'lastCheck': lastCheck, 'template': template};
   factory Challenge.fromJson(Json j) => Challenge(
         id: j['id'] as String,
         days: _i(j['days']),
@@ -483,5 +492,6 @@ class Challenge {
         joinedOn: j['joinedOn'] as String?,
         doneDays: _i(j['doneDays']),
         lastCheck: j['lastCheck'] as String?,
+        template: j['template'] as String?,
       );
 }

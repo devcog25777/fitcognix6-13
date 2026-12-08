@@ -10,6 +10,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/util.dart';
 import '../../data/models.dart';
+import '../../domain/community.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/ui.dart';
@@ -45,6 +46,12 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       labels.add(fmtDate(e.date, 'd/M'));
     }
     final delta = latest.weightKg - first.weightKg;
+    // Body-composition scans (Phase 6): only the check-ins that have scanner values.
+    final scans = body.where((e) => e.muscleKg != null || e.visceralFat != null).toList();
+    final lastScan = scans.isEmpty ? null : scans.last;
+    final firstScan = scans.isEmpty ? null : scans.first;
+    final muscleChange = scans.length > 1 && firstScan!.muscleKg != null && lastScan!.muscleKg != null ? lastScan.muscleKg! - firstScan.muscleKg! : null;
+    final band = lastScan?.visceralFat == null ? null : visceralBand(lastScan!.visceralFat!);
 
     return FcPage(
       title: l.navProgress,
@@ -74,6 +81,52 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
               const Gap(10),
               Expanded(child: _tile(context, l.progLean, lean.isNaN ? '—' : lean.toStringAsFixed(1), 'kg', 'est.', fc.text3)),
             ]),
+          ),
+        ),
+        Pad(
+          child: Rise(
+            index: 2,
+            child: FcCard(
+              key: const Key('body-comp'),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                CardTitle(l.progBodyComp, icon: Icons.monitor_weight_outlined, trailing: lastScan == null ? null : Text(fmtDate(lastScan.date), style: context.tt.bodySmall)),
+                if (lastScan == null)
+                  Text(l.progNoScan, style: context.tt.bodySmall)
+                else ...[
+                  Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(l.progMuscle.toUpperCase(), style: context.tt.labelSmall),
+                        Num(lastScan.muscleKg?.toStringAsFixed(1) ?? '—', unit: 'kg', size: 28),
+                        if (muscleChange != null)
+                          Text(l.progSinceFirst('${muscleChange >= 0 ? '+' : ''}${muscleChange.toStringAsFixed(1)} kg'),
+                              style: context.tt.labelMedium?.copyWith(color: muscleChange >= 0 ? FcColors.ok : FcColors.warn)),
+                      ]),
+                    ),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(l.progVisceral.toUpperCase(), style: context.tt.labelSmall),
+                        Num(lastScan.visceralFat?.toStringAsFixed(0) ?? '—', size: 28),
+                        if (band != null)
+                          Text(
+                            switch (band) { 'healthy' => l.progBandHealthy, 'upper' => l.progBandUpper, _ => l.progBandHigh },
+                            style: context.tt.labelMedium?.copyWith(color: band == 'healthy' ? FcColors.ok : band == 'upper' ? FcColors.warn : FcColors.danger),
+                          ),
+                      ]),
+                    ),
+                  ]),
+                  if (scans.where((e) => e.visceralFat != null).length > 1) ...[
+                    const Gap(12),
+                    // Visceral fat on each scan that exists; the healthy band is 1–9.
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final e in scans.where((e) => e.visceralFat != null))
+                        Tag('${fmtDate(e.date, 'd/M')} · ${e.visceralFat!.toStringAsFixed(0)}',
+                            color: e.visceralFat! <= 9 ? FcColors.ok : e.visceralFat! <= 12 ? FcColors.warn : FcColors.danger),
+                    ]),
+                  ],
+                ],
+              ]),
+            ),
           ),
         ),
         Pad(
@@ -183,14 +236,17 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       'chest': TextEditingController(text: last.chestCm?.toStringAsFixed(1) ?? ''),
       'arm': TextEditingController(text: last.armCm?.toStringAsFixed(1) ?? ''),
       'thigh': TextEditingController(text: last.thighCm?.toStringAsFixed(1) ?? ''),
+      'muscle': TextEditingController(),
+      'visceral': TextEditingController(),
     };
+    String? error;
     double? n(String k) => double.tryParse(ctrl[k]!.text.replaceAll(',', '.'));
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => Padding(
+      builder: (context) => StatefulBuilder(builder: (context, set) => Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(context.l.progAddEntry.toUpperCase(), style: context.tt.headlineMedium),
           const Gap(14),
           TextField(controller: ctrl['weight'], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: context.l.onbWeight)),
@@ -207,21 +263,47 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                 TextField(controller: ctrl[k], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: '$k cm', isDense: true)),
             ],
           ),
+          const Gap(10),
+          Text(context.l.progBodyComp.toUpperCase(), style: context.tt.labelSmall),
+          const Gap(6),
+          Row(children: [
+            Expanded(
+                child: TextField(
+                    key: const Key('entry-muscle'),
+                    controller: ctrl['muscle'],
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: '${context.l.progMuscle} kg', isDense: true))),
+            const Gap(8),
+            Expanded(
+                child: TextField(
+                    key: const Key('entry-visceral'),
+                    controller: ctrl['visceral'],
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: '${context.l.progVisceral} (1–59)', isDense: true))),
+          ]),
+          if (error != null) ...[const Gap(8), Note(error!, kind: NoteKind.danger)],
           const Gap(16),
           FilledButton(
+            key: const Key('entry-save'),
             onPressed: () {
               final w = n('weight');
               if (w == null || w < 25 || w > 300) return;
+              try {
+                ref.read(appProvider.notifier).addBody(BodyEntry(
+                      date: todayIso(), weightKg: w, waistCm: n('waist'), neckCm: n('neck'), hipCm: n('hip'), chestCm: n('chest'), armCm: n('arm'), thighCm: n('thigh'),
+                      muscleKg: n('muscle'), visceralFat: n('visceral'),
+                    ));
+              } on ArgumentError catch (e) {
+                set(() => error = '${e.message}');
+                return;
+              }
               HapticFeedback.mediumImpact();
-              ref.read(appProvider.notifier).addBody(BodyEntry(
-                    date: todayIso(), weightKg: w, waistCm: n('waist'), neckCm: n('neck'), hipCm: n('hip'), chestCm: n('chest'), armCm: n('arm'), thighCm: n('thigh'),
-                  ));
               Navigator.pop(context);
             },
             child: Text(context.l.commonSave),
           ),
-        ]),
-      ),
+        ])),
+      )),
     );
   }
 

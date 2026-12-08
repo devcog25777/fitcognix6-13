@@ -819,4 +819,217 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get brLastMonth => 'Last month';
+
+  @override
+  String get navMessages => 'Messages';
+
+  @override
+  String get navInbox => 'Notifications';
+
+  @override
+  String get navPrivacy => 'Privacy centre';
+
+  @override
+  String get commTabChallenges => 'Challenges';
+
+  @override
+  String get commTabActivities => 'Activities';
+
+  @override
+  String get commTabStories => 'Stories';
+
+  @override
+  String commMembers(int count) {
+    return '$count members';
+  }
+
+  @override
+  String commDaysBehind(int count) {
+    return '$count days behind — check off today to catch up';
+  }
+
+  @override
+  String get commChallengeBoard => 'Challenge leaderboard';
+
+  @override
+  String get commCompleted => 'Completed';
+
+  @override
+  String get commRsvp => 'RSVP';
+
+  @override
+  String get commGoing => 'You’re going';
+
+  @override
+  String commWaitlisted(int count) {
+    return 'Waitlist #$count';
+  }
+
+  @override
+  String get commLeave => 'Leave';
+
+  @override
+  String commPlacesLeft(int count) {
+    return '$count places left';
+  }
+
+  @override
+  String get commMap => 'Map';
+
+  @override
+  String get commHost => 'Host';
+
+  @override
+  String get commShareStory => 'Share your story';
+
+  @override
+  String get commStoryQuote => 'In your words (at least 20 characters)';
+
+  @override
+  String get commStoryWeeks => 'Weeks';
+
+  @override
+  String get commStoryBefore => 'Before (kg)';
+
+  @override
+  String get commStoryAfter => 'Now (kg)';
+
+  @override
+  String get commConsentQuote =>
+      'I agree FitCognix may publish my first name, result and quote.';
+
+  @override
+  String get commConsentPhotos =>
+      'Also show my before / after photos (optional, can be withdrawn).';
+
+  @override
+  String get commStoryPending => 'Waiting for trainer approval';
+
+  @override
+  String get commStorySent => 'Story sent for approval';
+
+  @override
+  String get commWithdrawPhotos => 'Remove photos';
+
+  @override
+  String get commCheer => 'Cheer';
+
+  @override
+  String get commApprove => 'Approve';
+
+  @override
+  String get commSendBack => 'Send back';
+
+  @override
+  String get msgEmpty => 'No conversations yet.';
+
+  @override
+  String get msgHint => 'Write a message';
+
+  @override
+  String get msgSeen => 'Seen';
+
+  @override
+  String get msgSafety =>
+      'Not for emergencies. For chest pain, fainting or injury call 112 or see a doctor.';
+
+  @override
+  String get msgTrainer => 'Trainer';
+
+  @override
+  String get msgDietitian => 'Dietitian';
+
+  @override
+  String get inboxEmpty => 'You’re all caught up.';
+
+  @override
+  String get inboxReadAll => 'Mark all read';
+
+  @override
+  String get privIntro =>
+      'You decide what FitCognix may use. Each choice is dated and you can change it any time (DPDP Act 2023).';
+
+  @override
+  String get privHealth => 'Health data';
+
+  @override
+  String get privPhotos => 'Photos';
+
+  @override
+  String get privAi => 'AI processing';
+
+  @override
+  String get privMarketing => 'Offers & marketing';
+
+  @override
+  String privSince(String date) {
+    return 'since $date';
+  }
+
+  @override
+  String get privAiOff =>
+      'AI is off: the coach, plan drafts, weekly review and photo logging are paused until you allow AI processing in the Privacy centre.';
+
+  @override
+  String get privMinorDiet =>
+      'Members under 18 get diet plans from a trainer or dietitian only — no AI diet drafts.';
+
+  @override
+  String get privExport => 'Download my data';
+
+  @override
+  String privExported(String size) {
+    return 'Your data is ready ($size KB). Copied to the clipboard.';
+  }
+
+  @override
+  String get privDelete => 'Delete my account';
+
+  @override
+  String get privDeleteBody =>
+      'This erases your health, workout, food, photo, message and AI data and signs you out. GST invoices are kept for 8 years as the law requires. Type DELETE to confirm.';
+
+  @override
+  String get privGuardian => 'Parent / guardian';
+
+  @override
+  String get privGuardianName => 'Guardian’s name';
+
+  @override
+  String get privGuardianPhone => 'Guardian’s phone';
+
+  @override
+  String get privGuardianConsent =>
+      'I am the parent or guardian and I consent to this membership.';
+
+  @override
+  String get privGuardianNeeded =>
+      'Under 18: a parent or guardian must give their name, phone and consent.';
+
+  @override
+  String get progMuscle => 'Muscle mass';
+
+  @override
+  String get progVisceral => 'Visceral fat';
+
+  @override
+  String get progBodyComp => 'Body composition';
+
+  @override
+  String progSinceFirst(String value) {
+    return '$value since first scan';
+  }
+
+  @override
+  String get progBandHealthy => 'Healthy range (1–9)';
+
+  @override
+  String get progBandUpper => 'Upper range (10–12)';
+
+  @override
+  String get progBandHigh => 'High (13+) — talk to your trainer';
+
+  @override
+  String get progNoScan =>
+      'No scan yet — add muscle mass and visceral fat from the studio scanner.';
 }

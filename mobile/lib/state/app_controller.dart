@@ -9,9 +9,12 @@ import '../data/api/api.dart';
 import '../data/app_state.dart';
 import '../data/local_store.dart';
 import '../data/models.dart';
+import '../data/phase6.dart';
+import '../domain/community.dart' as community;
 import '../data/seed.dart';
 import '../domain/food_photo.dart';
 import '../domain/live.dart' as live;
+import '../domain/safety.dart';
 import '../services/health_service.dart';
 import '../services/push.dart';
 import 'providers.dart';
@@ -239,6 +242,9 @@ class AppController extends Notifier<AppState?> {
 
   // ---- progress ----------------------------------------------------------------------
   void addBody(BodyEntry b) {
+    // Scanner sanity: muscle mass below body weight, visceral fat on the 1–59 scale.
+    if (b.muscleKg != null && b.muscleKg! >= b.weightKg) throw ArgumentError('Muscle mass must be below body weight');
+    if (b.visceralFat != null && (b.visceralFat! < 1 || b.visceralFat! > 59)) throw ArgumentError('Visceral fat level is 1–59');
     update((s) {
       s.body.removeWhere((x) => x.date == b.date);
       s.body.add(b);
@@ -372,7 +378,20 @@ class AppController extends Notifier<AppState?> {
 
   // ---- community ---------------------------------------------------------------------------
   Future<void> joinChallenge(String id) async {
-    if (isLive) await _api.joinChallenge(id);
+    if (isLive) {
+      // Ready-made templates are joined by template id; the server creates the challenge row on first join.
+      if (templateById.containsKey(id)) {
+        final entry = await _api.joinTemplate(id);
+        update((s) {
+          final i = s.challenges.indexWhere((c) => c.id == id);
+          final t = templateById[id]!;
+          final row = Challenge(id: '${entry['challengeId'] ?? id}', days: t.days, title: t.title, metric: t.metric, joinedOn: todayIso(), doneDays: 0, template: t.id);
+          if (i >= 0) s.challenges[i] = row;
+        });
+        return;
+      }
+      await _api.joinChallenge(id);
+    }
     update((s) {
       final c = s.challenges.firstWhere((c) => c.id == id);
       c
@@ -382,6 +401,15 @@ class AppController extends Notifier<AppState?> {
   }
 
   Future<void> markChallenge(String id) async {
+    final cur = s.challenges.firstWhere((c) => c.id == id);
+    final ok = community.canCheck(
+      days: cur.days,
+      doneDays: cur.doneDays,
+      joinedOn: cur.joinedOn == null ? null : DateTime.parse(cur.joinedOn!),
+      lastCheck: cur.lastCheck == null ? null : DateTime.parse(cur.lastCheck!),
+      today: DateTime.now(),
+    );
+    if (!ok) return;
     if (isLive) await _api.checkChallenge(id);
     update((s) {
       final c = s.challenges.firstWhere((c) => c.id == id);
@@ -389,6 +417,227 @@ class AppController extends Notifier<AppState?> {
       c
         ..doneDays = (c.doneDays + 1).clamp(0, c.days)
         ..lastCheck = todayIso();
+      if (c.doneDays >= c.days) {
+        s.p6.inbox.insert(0, InboxItem(id: newId('in'), ts: DateTime.now().toIso8601String(), kind: 'challenge', title: 'Challenge complete!', body: '${c.title} — all ${c.days} days done.', link: '/community', read: false));
+      }
+    });
+  }
+
+  // ---- Phase 6: group activities ---------------------------------------------------------
+  /// RSVP: a place while there is room, else the waitlist. Returns 'going' | 'waitlist' | 'already'.
+  Future<String> rsvpEvent(String id) async {
+    if (isLive) {
+      final r = await _api.rsvp(id);
+      await refreshPhase6();
+      return r['already'] == true ? 'already' : ('${r['status']}' == 'GOING' ? 'going' : 'waitlist');
+    }
+    var out = 'already';
+    update((s) {
+      final e = s.p6.events.firstWhere((e) => e.id == id);
+      final r = community.rsvp(e.rsvpState, 'me');
+      e
+        ..going = r.event.going
+        ..waitlist = r.event.waitlist;
+      out = r.result.name;
+    });
+    return out;
+  }
+
+  /// Leaves an activity or its waitlist; the first person waiting takes the freed place.
+  Future<void> cancelRsvp(String id) async {
+    if (isLive) {
+      await _api.cancelRsvp(id);
+      await refreshPhase6();
+      return;
+    }
+    update((s) {
+      final e = s.p6.events.firstWhere((e) => e.id == id);
+      final r = community.cancelRsvp(e.rsvpState, 'me');
+      e
+        ..going = r.event.going
+        ..waitlist = r.event.waitlist;
+    });
+  }
+
+  // ---- Phase 6: success stories --------------------------------------------------------------
+  /// Submits the member's story for trainer approval. Quote consent is required; photos are a separate opt-in.
+  Future<void> submitStory({required int weeks, required double beforeKg, required double afterKg, required String quote, required bool consentPhotos}) async {
+    final photos = consentPhotos && s.p6.consent('photos');
+    if (isLive) await _api.submitStory({'weeks': weeks, 'beforeKg': beforeKg, 'afterKg': afterKg, 'quote': quote.trim(), 'consentQuote': true, 'consentPhotos': photos});
+    update((s) {
+      final parts = s.profile.name.trim().split(RegExp(r'\s+'));
+      s.p6.stories.insert(
+        0,
+        Story(
+          id: newId('st'), memberId: 'me', name: parts.length > 1 ? '${parts.first} ${parts[1][0]}.' : s.profile.name, branchId: s.profile.branchId,
+          goal: s.profile.goal, weeks: weeks, beforeKg: beforeKg, afterKg: afterKg, quote: quote.trim(), status: 'pending', consentQuote: true,
+          consentPhotos: photos, consentAt: todayIso(), createdAt: todayIso(),
+        ),
+      );
+    });
+  }
+
+  Future<void> cheerStory(String id) async {
+    final st = s.p6.stories.firstWhere((x) => x.id == id);
+    if (st.cheered) return;
+    if (isLive) await _api.cheerStory(id);
+    update((s) {
+      final x = s.p6.stories.firstWhere((x) => x.id == id);
+      x
+        ..cheered = true
+        ..cheers += 1;
+    });
+  }
+
+  /// Withdraws photo consent on the member's own story: the photos come down, the quote stays.
+  void withdrawStoryPhotos(String id) => update((s) => s.p6.stories.firstWhere((x) => x.id == id).consentPhotos = false);
+
+  /// Staff (Trainer desk): approve or send back a pending story.
+  void reviewStory(String id, {required bool approve, required String reviewer}) => update((s) {
+        final x = s.p6.stories.firstWhere((x) => x.id == id);
+        x
+          ..status = approve ? 'approved' : 'changes'
+          ..reviewer = approve ? reviewer : null;
+      });
+
+  // ---- Phase 6: messaging ----------------------------------------------------------------------
+  bool get _memberSide => s.role == AppRole.member;
+
+  /// Total unread on the caller's side (member: from staff; staff: from members).
+  int get unreadMessages => s.p6.threads.where(_mine).fold(0, (n, t) => n + t.unread(memberSide: _memberSide));
+
+  bool _mine(MsgThread t) => _memberSide ? t.memberId == 'me' : t.staffId == (s.profile.trainerId.isEmpty ? 't-kiran' : s.profile.trainerId);
+
+  List<MsgThread> get myThreads => s.p6.threads.where(_mine).toList()
+    ..sort((a, b) => (b.last?.ts ?? '').compareTo(a.last?.ts ?? ''));
+
+  /// Opens a thread: loads it in live mode and marks the other side's messages read.
+  Future<void> openThread(String id) async {
+    if (isLive) {
+      try {
+        final r = await _api.readThread(id);
+        final msgs = [for (final m in r['messages'] as List? ?? const []) Msg.fromJson(m as Json)];
+        update((s) {
+          final t = s.p6.threads.firstWhere((t) => t.id == id);
+          t
+            ..messages = msgs
+            ..serverUnread = 0;
+        });
+        return;
+      } on ApiException {
+        // fall through to the cached copy
+      }
+    }
+    update((s) {
+      final t = s.p6.threads.firstWhere((t) => t.id == id);
+      final read = community.markRead([for (final m in t.messages) m.domain], memberSide: _memberSide);
+      for (var i = 0; i < t.messages.length; i++) {
+        t.messages[i].read = read[i].read;
+      }
+      t.serverUnread = null;
+    });
+  }
+
+  Future<void> sendMessage(String threadId, String text) async {
+    final body = text.trim();
+    if (body.isEmpty) return;
+    final fromMember = _memberSide;
+    if (isLive) {
+      final m = await _api.sendMessage(threadId, body);
+      update((s) => s.p6.threads.firstWhere((t) => t.id == threadId).messages.add(Msg.fromJson({...m, 'fromMember': fromMember})));
+      return;
+    }
+    update((s) => s.p6.threads.firstWhere((t) => t.id == threadId).messages.add(Msg(
+          id: newId('tm'), fromMember: fromMember, text: body, ts: DateTime.now().toIso8601String(), read: false,
+          flags: fromMember ? [for (final f in detectRedFlags(body)) f.name] : const [],
+        )));
+  }
+
+  // ---- Phase 6: notification inbox --------------------------------------------------------------
+  int get unreadInbox => s.p6.inbox.where((n) => !n.read).length;
+
+  Future<void> readInbox(String id) async {
+    update((s) => s.p6.inbox.firstWhere((n) => n.id == id).read = true);
+    if (isLive) unawaited(_api.readNotification(id).catchError((_) {}));
+  }
+
+  Future<void> readAllInbox() async {
+    update((s) {
+      for (final n in s.p6.inbox) {
+        n.read = true;
+      }
+    });
+    if (isLive) unawaited(_api.readAllNotifications().catchError((_) {}));
+  }
+
+  // ---- Phase 6: privacy centre ------------------------------------------------------------------
+  /// Records a consent change (dated). Withdrawing AI consent stops the coach, plan drafts and photo logging;
+  /// withdrawing photo consent takes photos off the member's stories.
+  Future<void> setConsent(String kind, bool granted) async {
+    if (isLive) await _api.consent(consentKinds[kind]!, granted);
+    update((s) {
+      s.p6.consents[kind] = ConsentRec(granted, todayIso());
+      if (kind == 'photos' && !granted) {
+        for (final st in s.p6.stories.where((x) => x.memberId == 'me')) {
+          st.consentPhotos = false;
+        }
+      }
+    });
+  }
+
+  /// Saves the parent / guardian consent for a member under 18 (onboarding).
+  Future<void> setGuardian({required String name, required String phone, required bool consent}) async {
+    if (isLive) await _api.consent('GUARDIAN', consent);
+    update((s) => s.p6.guardian = Guardian(name: name.trim(), phone: phone.trim(), consent: consent, at: todayIso()));
+  }
+
+  bool get isMinor => s.profile.age < 18;
+
+  /// AI diet drafts are never made for under-18s; AI of any kind needs AI-processing consent.
+  bool get aiDietAllowed => s.p6.aiAllowed && community.aiDietAllowed(age: s.profile.age);
+
+  /// Everything about the member, as JSON (live: the server export; demo: what this phone holds).
+  Future<Json> exportData() async {
+    if (isLive) return _api.exportMyData();
+    return {'exportedAt': DateTime.now().toIso8601String(), 'notice': 'Your FitCognix data (DPDP Act 2023, right to access). Offline demo — data held on this phone.', ...s.toJson()};
+  }
+
+  /// Erases the account (live: server keeps GST invoices only) and signs out.
+  Future<void> deleteAccount() async {
+    if (isLive) await _api.deleteAccount();
+    await signOut();
+  }
+
+  /// Pulls Phase 6 data (activities, stories, threads, inbox, consents) from the API.
+  Future<void> refreshPhase6() async {
+    if (!isLive) return;
+    Future<T?> safe<T>(Future<T> f) => f.then<T?>((v) => v).catchError((Object _) => null);
+    final r = await Future.wait([safe(_api.events()), safe(_api.stories()), safe(_api.threads()), safe(_api.inbox()), safe(_api.privacyConsents())]);
+    update((s) {
+      if (r[0] != null) s.p6.events = [for (final e in r[0] as List<Json>) GroupEvent.fromApi(e)];
+      if (r[1] != null) s.p6.stories = [for (final e in r[1] as List<Json>) Story.fromJson(e)];
+      if (r[2] != null) {
+        s.p6.threads = [
+          for (final t in r[2] as List<Json>)
+            MsgThread(
+              id: '${t['id']}', memberId: s.role == AppRole.member ? 'me' : '${t['memberId']}',
+              memberName: '${((t['member'] as Json?)?['user'] as Json?)?['name'] ?? ''}',
+              staffId: s.role == AppRole.member ? '${t['staffUserId']}' : (s.profile.trainerId.isEmpty ? 't-kiran' : s.profile.trainerId),
+              staffName: '${(t['staff'] as Json?)?['name'] ?? ''}',
+              staffRole: '${(t['staff'] as Json?)?['role'] ?? 'TRAINER'}' == 'DIETITIAN' ? 'dietitian' : 'trainer',
+              messages: [if (t['last'] != null) Msg.fromJson({...(t['last'] as Json), 'fromMember': (t['last'] as Json)['fromMember'] == true})],
+              serverUnread: (t['unread'] as num?)?.toInt(),
+            ),
+        ];
+      }
+      if (r[3] != null) s.p6.inbox = [for (final n in r[3] as List<Json>) InboxItem.fromJson({...n, 'link': (n['data'] as Json?)?['link']})];
+      if (r[4] != null) {
+        final c = r[4] as Json;
+        consentKinds.forEach((k, api) {
+          final v = c[api] as Json?;
+          if (v != null) s.p6.consents[k] = ConsentRec(v['granted'] == true, '${v['at'] ?? ''}'.split('T').first);
+        });
+      }
     });
   }
 
@@ -396,7 +645,11 @@ class AppController extends Notifier<AppState?> {
   void addChat(ChatMsg m) => update((s) => s.chat.add(m));
   void clearChat() => update((s) => s.chat.clear());
 
-  void addAiPlan(AiPlan p) => update((s) => s.aiPlans.insert(0, p));
+  /// Never stores an AI diet draft for an under-18 member or while AI consent is withdrawn.
+  void addAiPlan(AiPlan p) {
+    if (!s.p6.aiAllowed || (p.kind == 'diet' && !aiDietAllowed)) return;
+    update((s) => s.aiPlans.insert(0, p));
+  }
 
   Future<void> reviewPlan(String id, {required bool approve, String? note, required String reviewer}) async {
     if (isLive) await _api.reviewPlan(id, approve: approve, note: note);
@@ -504,10 +757,13 @@ class AppController extends Notifier<AppState?> {
               joinedOn: (c['mine'] as Json?)?['joinedAt']?.toString().split('T').first ?? ((c['mine'] != null) ? todayIso() : null),
               doneDays: ((c['mine'] as Json?)?['doneDays'] as num?)?.toInt() ?? 0,
               lastCheck: (c['mine'] as Json?)?['lastCheck']?.toString().split('T').first,
+              template: (c['template'] ?? c['code']) as String?,
             ),
         ];
+        s.challenges = withTemplates(s.challenges);
       }
     });
+    unawaited(refreshPhase6());
     final push = PushService.instance;
     if (push.enabled && push.token != null) {
       unawaited(_api.registerDevice(push.token!, defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android').catchError((_) {}));

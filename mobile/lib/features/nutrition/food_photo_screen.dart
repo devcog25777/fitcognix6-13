@@ -17,6 +17,11 @@ import 'nutrition_screen.dart';
 /// Entry point from the Nutrition day log: pick camera or gallery, then review the detected items.
 Future<void> startFoodPhoto(BuildContext context, WidgetRef ref, {required MealSlot slot, required String date}) async {
   final l = context.l;
+  // Photo logging runs through a vision model: it stops while AI-processing consent is withdrawn.
+  if (!ref.read(appProvider)!.p6.aiAllowed) {
+    toast(context, l.privAiOff);
+    return;
+  }
   final source = await showModalBottomSheet<ImageSource>(
     context: context,
     builder: (context) => Padding(
