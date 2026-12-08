@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.8.0 — Phase 6 on the phone (2026-12-09)
+
+Repository moved to **fitcognix6-13**; the demo now lives at https://devcog25777.github.io/fitcognix6-13/ (Vite base `/fitcognix6-13/` in `web/vite.config.ts`, `.github/workflows/deploy.yml` and the prebuilt `docs/`).
+
+**Mobile (Flutter)** — the Phase 6 screens, mirroring the web and built on `lib/domain/community.dart`; en / hi / kn; the offline demo works with no server and live mode talks to the Phase 6 API.
+- **Community → Challenges**: all eight ready-made 7 / 30 / 90-day templates, join, one check-off a day with a progress grid, "days behind" nudge, per-challenge branch leaderboard; finishing a challenge lands in the inbox.
+- **Community → Activities**: run club, lake yoga, Kalghatgi trek, Dharwad ride, potluck — date, place with map link, host, level, places left, RSVP, waitlist with position and automatic promotion when someone leaves.
+- **Community → Stories**: share a result and quote with explicit consent (photos a separate opt-in that can be withdrawn; withdrawing photo consent in the privacy centre takes them down), pending until a trainer approves; staff approve or send back; cheers.
+- **Messages**: member ↔ trainer / dietitian threads, unread counts on both sides (badge on the More tab), "Seen" receipts, red-flag marker on member messages for staff, a not-for-emergencies note.
+- **Notifications**: bell with unread badge on Today, inbox with mark-read and mark-all-read; taps open the linked screen.
+- **Body composition**: muscle mass and visceral fat on a check-in (validated: muscle below body weight, visceral 1–59), KPIs with change since first scan and the healthy-range band; seeded monthly scans in the demo.
+- **Privacy centre** (More → Privacy centre): dated consents for health data, photos, AI processing and marketing; download my data; delete my account with a typed DELETE. Onboarding asks under-18s for a guardian's name, phone and consent. Withdrawing AI consent pauses the coach, plan drafts, weekly review and food-photo logging; under-18s never get AI diet drafts.
+- Fixes: `pubspec.lock` now lists `url_launcher`; tags ellipsize instead of overflowing on narrow screens.
+- Tests: `flutter test` 82 (16 new in `test/phase6_screens_test.dart`, and the every-screen sweep now covers messages, a thread, the inbox and the privacy centre).
+
+**Not verified yet**: on-device runs (Android / iOS), release signing (the APK is signed with the debug key), iOS build.
+
 ## 0.7.0 — Phase 6: community, engagement and trust (2026-12-09)
 
 **Community**

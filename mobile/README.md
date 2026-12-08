@@ -41,11 +41,14 @@ Optional native setup:
 | Today | Session for the day, calorie + protein rings, water, streak, next class, weight trend | derived from cached logs |
 | Train | Programmes, 43-exercise library with cues, set logger pre-filled from last session, rest timer with haptics, PRs (Epley e1RM), weekly volume | `GET /programmes`, `/exercises`, `POST /workouts` |
 | Nutrition | 134-item Indian food DB with veg / egg / non-veg / vegan filters, meal-slot logging, water, 7-day chart, 7-day plan + grocery list | `GET /foods`, `POST/DELETE /meals`, `PUT /water` |
-| Progress | Weight, BMI (Asian cut-offs), US Navy body fat, lean mass, five girths, charts, private photos (device only) | `GET/POST /progress` |
+| Progress | Weight, BMI (Asian cut-offs), US Navy body fat, lean mass, five girths, body composition (muscle mass, visceral fat with healthy-range band, change since first scan), charts, private photos (device only) | `GET/POST /progress` |
 | Classes | Week timetable, book, cancel, waitlist with automatic promotion, PT credits | `GET /classes`, `POST/DELETE /classes/:id/book` |
 | Membership | Digital card with QR `FCX:<memberCode>:<validTill>`, plans, Razorpay checkout, GST invoice, freeze | `/plans`, `/payments/*`, `/memberships/*` |
 | Coach | Chat in en/hi/kn with voice in/out, plan drafts, weekly review — **through the server's AI gateway only** | `POST /ai/complete`, `/ai/plans` |
-| Community | Challenges, leaderboard, badges | `/challenges`, `/leaderboard`, `/badges` |
+| Community | Eight ready-made 7 / 30 / 90-day challenges with one check-off a day, progress grid, "days behind" nudge and a per-challenge branch leaderboard; group activities (run club, yoga, trek, ride, potluck) with RSVP, capacity, waitlist with automatic promotion and a map link; success stories with explicit quote consent, optional photo consent (withdrawable) and trainer approval; overall leaderboard and badges | `/challenges`, `/challenges/templates`, `/challenges/:id/leaderboard`, `/events`, `/stories`, `/leaderboard` |
+| **Messages** (Phase 6) | One thread per member–trainer / member–dietitian pair, unread counts on both sides (More tab badge), "Seen" receipts, safety red flags on member messages for staff | `/messages/threads`, `/messages/threads/:id` |
+| **Notifications** (Phase 6) | Bell with unread badge on Today, inbox with mark-read / mark-all-read, taps open the linked screen | `GET /notifications`, `PATCH /notifications/:id/read`, `POST /notifications/read-all` |
+| **Privacy centre** (Phase 6) | Dated consents for health data, photos, AI processing and marketing; download my data (JSON, copied to the clipboard); delete my account (type DELETE); guardian name, phone and consent for under-18s (also asked in onboarding). Withdrawing AI consent pauses the coach, plan drafts, weekly review and photo logging; under-18s never get AI diet drafts | `/privacy/consents`, `/privacy/export`, `DELETE /privacy/account`, `POST /members/me/consents` |
 | Form check | On-device ML Kit pose → squat / push-up rep counter and cues (preview) | none — frames never leave the phone |
 | Settings | Language (ARB l10n), theme (dark / light / system), server, data source, role (demo), Health Connect / Apple Health steps, sign out | `PATCH /members/me` |
 | **Branches** (Phase 5) | From More for manager / admin / owner: last month's net revenue, EBITDA margin, active members, staff present and pending transfers. The owner switches between every branch and the network total; a branch manager sees only their own branch | `GET /analytics/branches` (server-scoped) |
@@ -80,7 +83,7 @@ lib/
 - `controller_test.dart` — booking / waitlist / promotion, food, water, body and workout logs, plan review, sign-out
 - `trainer_test.dart` — member QR parsing, demo check-in, `/trainers/me/members` mapping, state JSON round trip
 - `branch_ops_test.dart` — branch visibility by role, payslip (PF / ESI / Karnataka PT), transfer quotes, GSTIN checksum, network totals (same maths as web and server)
-- `community_test.dart` — Phase 6 rules from `lib/domain/community.dart`: RSVP and waitlist promotion, per-side unread counts, broadcast segments, challenge check-off, under-18 guardian and AI-diet rules, diet-plan safety, story publishing (same rules as web and server). Phase 6 screens are web-first; the phone app mirrors the rules so its screens can follow.
+- `community_test.dart` — Phase 6 rules from `lib/domain/community.dart`: RSVP and waitlist promotion, per-side unread counts, broadcast segments, challenge check-off, under-18 guardian and AI-diet rules, diet-plan safety, story publishing (same rules as web and server). `phase6_screens_test.dart` — the Phase 6 screens and controller in the offline demo: check-off and leaderboard, RSVP / waitlist / promotion, stories and consent, unread counts and red flags, inbox, AI-consent and under-18 gating, body-composition validation, JSON round trip, delete account, and hi / kn at 360 px.
 - `widget_test.dart` — login → demo, trainer Desk tab, language + theme switching, and every screen rendered in en/hi/kn × dark/light with no layout errors
 
 ## CI
