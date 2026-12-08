@@ -36,7 +36,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          # AGP 9.3 lint calls List.removeLast() (JDK 21 API); it crashes on JDK 17.
+          java-version: '21'
           cache: gradle
       - uses: subosito/flutter-action@v2
         with:
