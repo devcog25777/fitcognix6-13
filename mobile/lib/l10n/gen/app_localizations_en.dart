@@ -623,4 +623,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get commonOfflineQueued =>
       'Saved. It will sync when you are back online.';
+
+  @override
+  String get navDesk => 'Desk';
+
+  @override
+  String get trainerNoMembers => 'No members assigned yet.';
+
+  @override
+  String get trainerLastVisit => 'Last visit';
+
+  @override
+  String get trainerFlags => 'Safety-flagged questions';
+
+  @override
+  String get trainerLogSession => 'Log session';
+
+  @override
+  String get trainerNotes => 'Notes';
+
+  @override
+  String get trainerAssign => 'Assign programme';
+
+  @override
+  String get trainerCheckedIn => 'Checked in';
+
+  @override
+  String get trainerExpiresIn => 'Membership ends';
+
+  @override
+  String get trainerInactive => 'Inactive 7+ days';
+
+  @override
+  String get trainerPointCamera => 'Point the camera at the member\'s QR card.';
+
+  @override
+  String get trainerNothingPending => 'Nothing waiting for review.';
+
+  @override
+  String get formNeedsDevice =>
+      'Form check needs the phone camera. It is not available on this device.';
+
+  @override
+  String get formNoPose => 'Step back until your whole body is in frame.';
+
+  @override
+  String get setServer => 'Server';
 }

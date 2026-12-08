@@ -198,5 +198,20 @@
   "commonRetry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   "commonToday": "ಇಂದು",
   "commonSteps": "ಹೆಜ್ಜೆಗಳು",
-  "commonOfflineQueued": "ಉಳಿಸಲಾಗಿದೆ. ಆನ್‌ಲೈನ್ ಆದಾಗ ಸಿಂಕ್ ಆಗುತ್ತದೆ."
+  "commonOfflineQueued": "ಉಳಿಸಲಾಗಿದೆ. ಆನ್‌ಲೈನ್ ಆದಾಗ ಸಿಂಕ್ ಆಗುತ್ತದೆ.",
+  "navDesk": "ಡೆಸ್ಕ್",
+  "trainerNoMembers": "ಇನ್ನೂ ಯಾವ ಸದಸ್ಯರನ್ನೂ ನಿಯೋಜಿಸಿಲ್ಲ.",
+  "trainerLastVisit": "ಕೊನೆಯ ಭೇಟಿ",
+  "trainerFlags": "ಸುರಕ್ಷತಾ ಗುರುತಿನ ಪ್ರಶ್ನೆಗಳು",
+  "trainerLogSession": "ಸೆಷನ್ ದಾಖಲಿಸಿ",
+  "trainerNotes": "ಟಿಪ್ಪಣಿಗಳು",
+  "trainerAssign": "ಪ್ರೋಗ್ರಾಂ ನಿಯೋಜಿಸಿ",
+  "trainerCheckedIn": "ಚೆಕ್-ಇನ್ ಆಗಿದೆ",
+  "trainerExpiresIn": "ಸದಸ್ಯತ್ವ ಮುಗಿಯುವುದು",
+  "trainerInactive": "7+ ದಿನ ಬಂದಿಲ್ಲ",
+  "trainerPointCamera": "ಕ್ಯಾಮೆರಾವನ್ನು ಸದಸ್ಯರ QR ಕಾರ್ಡ್ ಕಡೆ ಹಿಡಿಯಿರಿ.",
+  "trainerNothingPending": "ಪರಿಶೀಲನೆಗೆ ಏನೂ ಇಲ್ಲ.",
+  "formNeedsDevice": "ಫಾರ್ಮ್ ಚೆಕ್‌ಗೆ ಫೋನ್ ಕ್ಯಾಮೆರಾ ಬೇಕು. ಈ ಸಾಧನದಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.",
+  "formNoPose": "ಇಡೀ ದೇಹ ಫ್ರೇಮ್‌ನಲ್ಲಿ ಬರುವಂತೆ ಹಿಂದೆ ಸರಿಯಿರಿ.",
+  "setServer": "ಸರ್ವರ್"
 }

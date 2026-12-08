@@ -61,7 +61,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!signedIn) return loc == '/login' ? null : '/login';
       if (!s!.profile.onboarded) return loc == '/onboarding' ? null : '/onboarding';
       if (loc == '/login' || loc == '/onboarding') return '/today';
-      if (loc == '/trainer' && s.role == AppRole.member) return '/more';
+      if (loc == '/trainer') return s.role == AppRole.member ? '/more' : '/desk';
+      if (loc == '/desk' && s.role == AppRole.member) return '/more';
       return null;
     },
     routes: [
@@ -75,6 +76,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: '/nutrition', builder: (c, s) => const NutritionScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => const ProgressScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/more', builder: (c, s) => const MoreScreen())]),
+          // Trainer mode; the tab is only shown for trainer / admin / owner roles.
+          StatefulShellBranch(routes: [GoRoute(path: '/desk', builder: (c, s) => const TrainerScreen())]),
         ],
       ),
       GoRoute(
@@ -87,7 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/community', parentNavigatorKey: _rootKey, builder: (c, s) => const CommunityScreen()),
       GoRoute(path: '/coach', parentNavigatorKey: _rootKey, builder: (c, s) => const CoachScreen()),
       GoRoute(path: '/form-check', parentNavigatorKey: _rootKey, builder: (c, s) => const FormCheckScreen()),
-      GoRoute(path: '/trainer', parentNavigatorKey: _rootKey, builder: (c, s) => const TrainerScreen()),
+      GoRoute(path: '/trainer', parentNavigatorKey: _rootKey, redirect: (c, s) => '/desk'),
       GoRoute(path: '/settings', parentNavigatorKey: _rootKey, builder: (c, s) => const SettingsScreen()),
     ],
   );

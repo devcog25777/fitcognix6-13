@@ -621,4 +621,50 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get commonOfflineQueued => 'सेव हुआ। ऑनलाइन होने पर सिंक होगा।';
+
+  @override
+  String get navDesk => 'डेस्क';
+
+  @override
+  String get trainerNoMembers => 'अभी कोई सदस्य असाइन नहीं है।';
+
+  @override
+  String get trainerLastVisit => 'पिछली विज़िट';
+
+  @override
+  String get trainerFlags => 'सुरक्षा-चिह्नित सवाल';
+
+  @override
+  String get trainerLogSession => 'सेशन दर्ज करें';
+
+  @override
+  String get trainerNotes => 'नोट्स';
+
+  @override
+  String get trainerAssign => 'प्रोग्राम असाइन करें';
+
+  @override
+  String get trainerCheckedIn => 'चेक-इन हो गया';
+
+  @override
+  String get trainerExpiresIn => 'सदस्यता समाप्त';
+
+  @override
+  String get trainerInactive => '7+ दिन से नहीं आए';
+
+  @override
+  String get trainerPointCamera => 'कैमरा सदस्य के QR कार्ड पर रखें।';
+
+  @override
+  String get trainerNothingPending => 'समीक्षा के लिए कुछ नहीं।';
+
+  @override
+  String get formNeedsDevice =>
+      'फ़ॉर्म चेक के लिए फ़ोन का कैमरा चाहिए। इस डिवाइस पर उपलब्ध नहीं है।';
+
+  @override
+  String get formNoPose => 'पीछे हटें ताकि पूरा शरीर फ्रेम में आए।';
+
+  @override
+  String get setServer => 'सर्वर';
 }

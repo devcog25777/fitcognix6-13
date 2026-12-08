@@ -1290,6 +1290,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved. It will sync when you are back online.'**
   String get commonOfflineQueued;
+
+  /// No description provided for @navDesk.
+  ///
+  /// In en, this message translates to:
+  /// **'Desk'**
+  String get navDesk;
+
+  /// No description provided for @trainerNoMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No members assigned yet.'**
+  String get trainerNoMembers;
+
+  /// No description provided for @trainerLastVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Last visit'**
+  String get trainerLastVisit;
+
+  /// No description provided for @trainerFlags.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety-flagged questions'**
+  String get trainerFlags;
+
+  /// No description provided for @trainerLogSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Log session'**
+  String get trainerLogSession;
+
+  /// No description provided for @trainerNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get trainerNotes;
+
+  /// No description provided for @trainerAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign programme'**
+  String get trainerAssign;
+
+  /// No description provided for @trainerCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in'**
+  String get trainerCheckedIn;
+
+  /// No description provided for @trainerExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership ends'**
+  String get trainerExpiresIn;
+
+  /// No description provided for @trainerInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive 7+ days'**
+  String get trainerInactive;
+
+  /// No description provided for @trainerPointCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the member\'s QR card.'**
+  String get trainerPointCamera;
+
+  /// No description provided for @trainerNothingPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting for review.'**
+  String get trainerNothingPending;
+
+  /// No description provided for @formNeedsDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Form check needs the phone camera. It is not available on this device.'**
+  String get formNeedsDevice;
+
+  /// No description provided for @formNoPose.
+  ///
+  /// In en, this message translates to:
+  /// **'Step back until your whole body is in frame.'**
+  String get formNoPose;
+
+  /// No description provided for @setServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get setServer;
 }
 
 class _AppLocalizationsDelegate

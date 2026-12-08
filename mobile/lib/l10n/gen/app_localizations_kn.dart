@@ -624,4 +624,51 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get commonOfflineQueued => 'ಉಳಿಸಲಾಗಿದೆ. ಆನ್‌ಲೈನ್ ಆದಾಗ ಸಿಂಕ್ ಆಗುತ್ತದೆ.';
+
+  @override
+  String get navDesk => 'ಡೆಸ್ಕ್';
+
+  @override
+  String get trainerNoMembers => 'ಇನ್ನೂ ಯಾವ ಸದಸ್ಯರನ್ನೂ ನಿಯೋಜಿಸಿಲ್ಲ.';
+
+  @override
+  String get trainerLastVisit => 'ಕೊನೆಯ ಭೇಟಿ';
+
+  @override
+  String get trainerFlags => 'ಸುರಕ್ಷತಾ ಗುರುತಿನ ಪ್ರಶ್ನೆಗಳು';
+
+  @override
+  String get trainerLogSession => 'ಸೆಷನ್ ದಾಖಲಿಸಿ';
+
+  @override
+  String get trainerNotes => 'ಟಿಪ್ಪಣಿಗಳು';
+
+  @override
+  String get trainerAssign => 'ಪ್ರೋಗ್ರಾಂ ನಿಯೋಜಿಸಿ';
+
+  @override
+  String get trainerCheckedIn => 'ಚೆಕ್-ಇನ್ ಆಗಿದೆ';
+
+  @override
+  String get trainerExpiresIn => 'ಸದಸ್ಯತ್ವ ಮುಗಿಯುವುದು';
+
+  @override
+  String get trainerInactive => '7+ ದಿನ ಬಂದಿಲ್ಲ';
+
+  @override
+  String get trainerPointCamera =>
+      'ಕ್ಯಾಮೆರಾವನ್ನು ಸದಸ್ಯರ QR ಕಾರ್ಡ್ ಕಡೆ ಹಿಡಿಯಿರಿ.';
+
+  @override
+  String get trainerNothingPending => 'ಪರಿಶೀಲನೆಗೆ ಏನೂ ಇಲ್ಲ.';
+
+  @override
+  String get formNeedsDevice =>
+      'ಫಾರ್ಮ್ ಚೆಕ್‌ಗೆ ಫೋನ್ ಕ್ಯಾಮೆರಾ ಬೇಕು. ಈ ಸಾಧನದಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.';
+
+  @override
+  String get formNoPose => 'ಇಡೀ ದೇಹ ಫ್ರೇಮ್‌ನಲ್ಲಿ ಬರುವಂತೆ ಹಿಂದೆ ಸರಿಯಿರಿ.';
+
+  @override
+  String get setServer => 'ಸರ್ವರ್';
 }

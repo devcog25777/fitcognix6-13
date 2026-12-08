@@ -25,7 +25,6 @@ class MoreScreen extends ConsumerWidget {
       (Icons.auto_awesome, l.navCoach, '/coach', 'Chat · voice · plans'),
       (Icons.emoji_events_outlined, l.navCommunity, '/community', 'Challenges, leaderboard'),
       (Icons.accessibility_new, l.navFormcheck, '/form-check', 'Squat & push-up reps'),
-      if (s.role != AppRole.member) (Icons.assignment_ind_outlined, l.navTrainer, '/trainer', 'Members, reviews, check-in'),
       (Icons.tune, l.navSettings, '/settings', 'Language, theme, data'),
     ];
     return FcPage(
@@ -62,7 +61,7 @@ class MoreScreen extends ConsumerWidget {
             crossAxisCount: 2,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 1.2,
+            childAspectRatio: 1.08,
             children: [
               for (final (i, (icon, label, path, sub)) in items.indexed)
                 Rise(
@@ -76,7 +75,7 @@ class MoreScreen extends ConsumerWidget {
                         child: Icon(icon, color: context.fc.accentText, size: 22),
                       ),
                       const Spacer(),
-                      Text(label.toUpperCase(), style: AppTheme.display(size: 20, color: context.fc.text, height: 1)),
+                      Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.display(size: 20, color: context.fc.text, height: 1.1)),
                       const Gap(2),
                       Text(sub, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                     ]),

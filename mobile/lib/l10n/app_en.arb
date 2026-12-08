@@ -212,5 +212,20 @@
   "commonRetry": "Retry",
   "commonToday": "Today",
   "commonSteps": "Steps",
-  "commonOfflineQueued": "Saved. It will sync when you are back online."
+  "commonOfflineQueued": "Saved. It will sync when you are back online.",
+  "navDesk": "Desk",
+  "trainerNoMembers": "No members assigned yet.",
+  "trainerLastVisit": "Last visit",
+  "trainerFlags": "Safety-flagged questions",
+  "trainerLogSession": "Log session",
+  "trainerNotes": "Notes",
+  "trainerAssign": "Assign programme",
+  "trainerCheckedIn": "Checked in",
+  "trainerExpiresIn": "Membership ends",
+  "trainerInactive": "Inactive 7+ days",
+  "trainerPointCamera": "Point the camera at the member's QR card.",
+  "trainerNothingPending": "Nothing waiting for review.",
+  "formNeedsDevice": "Form check needs the phone camera. It is not available on this device.",
+  "formNoPose": "Step back until your whole body is in frame.",
+  "setServer": "Server"
 }
