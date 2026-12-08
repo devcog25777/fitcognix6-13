@@ -8,7 +8,8 @@ android {
     // `in` is a Java keyword, so the code namespace is com.fitcognix.mobile; the
     // store applicationId can still be in.fitcognix.fitcognix.
     namespace = "com.fitcognix.mobile"
-    compileSdk = flutter.compileSdkVersion
+    // health / Health Connect 1.2 need compileSdk 37.
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
