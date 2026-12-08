@@ -19,6 +19,9 @@ class PushService {
       await Firebase.initializeApp();
       final m = FirebaseMessaging.instance;
       await m.requestPermission();
+      // The server sends through FCM HTTP v1 `message.token`, which takes the registration
+      // token; move to register()/onRegistered (FID) together with the server.
+      // ignore: deprecated_member_use
       token = await m.getToken();
       enabled = true;
       FirebaseMessaging.onMessage.listen((msg) => debugPrint('FitCognix push: ${msg.notification?.title}'));
