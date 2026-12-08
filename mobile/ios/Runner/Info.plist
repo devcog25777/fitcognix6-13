@@ -4,10 +4,27 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>FitCognix uses the camera to scan check-in QR codes and to count reps in form check. Video stays on your phone.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Talk to the FitCognix coach by voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns what you say to the coach into text.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Add before/after progress photos. They stay on your phone.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Reads your daily steps to show them on your dashboard.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>FitCognix does not write health data.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Fitcognix</string>
+	<string>FitCognix</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
