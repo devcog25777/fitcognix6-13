@@ -669,4 +669,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setServer => 'Server';
+
+  @override
+  String get photoLog => 'Log from a photo';
+
+  @override
+  String get photoTake => 'Take a photo';
+
+  @override
+  String get photoPick => 'Choose from gallery';
+
+  @override
+  String get photoPrivacy =>
+      'The photo goes to your FitCognix server only to read the plate. It is not stored.';
+
+  @override
+  String get photoAnalyzing => 'Reading your plate…';
+
+  @override
+  String get photoReview => 'Check before logging';
+
+  @override
+  String get photoEstimate => 'Approximate estimate';
+
+  @override
+  String get photoDisclaimer =>
+      'Estimated from a photo. Portions, oil and ghee are hard to see, so treat these numbers as approximate and correct anything that looks off. Not medical or dietary advice.';
+
+  @override
+  String get photoConfHigh => 'Likely';
+
+  @override
+  String get photoConfMedium => 'Maybe';
+
+  @override
+  String get photoConfLow => 'Unsure — check';
+
+  @override
+  String get photoMatched => 'Food database';
+
+  @override
+  String get photoCustom => 'AI estimate';
+
+  @override
+  String get photoChangeFood => 'Change food';
+
+  @override
+  String get photoRemove => 'Remove';
+
+  @override
+  String get photoAddFood => 'Add a missed food';
+
+  @override
+  String get photoNothing =>
+      'Nothing found in this photo. Try a closer, well-lit shot or add foods by hand.';
+
+  @override
+  String get photoFailed =>
+      'Couldn’t read the photo right now. Try again, or add foods by hand.';
+
+  @override
+  String get photoDemo =>
+      'Demo result. Connect a server to read your own photos.';
+
+  @override
+  String get photoNoCamera => 'The camera is not available on this device.';
+
+  @override
+  String get ovTitle => 'Next step';
+
+  @override
+  String get ovAccept => 'Use this';
+
+  @override
+  String get ovApplied => 'Applied';
+
+  @override
+  String photoLogItems(int count) {
+    return 'Log $count items';
+  }
+
+  @override
+  String photoLogged(int count, String slot) {
+    return '$count items logged to $slot';
+  }
+
+  @override
+  String photoVia(String provider) {
+    return 'Read by $provider';
+  }
+
+  @override
+  String ovUp(String kg, int reps) {
+    return 'Last time you hit every rep. Try $kg kg × $reps.';
+  }
+
+  @override
+  String ovReps(String kg, int reps) {
+    return 'Same weight, aim for $reps reps a set ($kg kg).';
+  }
+
+  @override
+  String ovRepeat(String kg, int reps) {
+    return 'Repeat $kg kg × $reps and own every rep.';
+  }
+
+  @override
+  String ovDeload(String kg, int reps) {
+    return 'Two tough sessions in a row. Drop to $kg kg × $reps and build back up.';
+  }
+
+  @override
+  String ovBodyweight(int reps) {
+    return 'Aim for $reps reps a set this time.';
+  }
 }

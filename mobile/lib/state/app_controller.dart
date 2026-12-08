@@ -10,6 +10,7 @@ import '../data/app_state.dart';
 import '../data/local_store.dart';
 import '../data/models.dart';
 import '../data/seed.dart';
+import '../domain/food_photo.dart';
 import '../services/push.dart';
 import 'providers.dart';
 
@@ -199,6 +200,27 @@ class AppController extends Notifier<AppState?> {
     final m = MealLog(id: newId('ml'), date: date ?? todayIso(), slot: slot, foodId: foodId, qty: qty);
     update((s) => s.meals.add(m));
     if (isLive) _queue(OutboxOp('meal', m.toJson()));
+  }
+
+  /// Logs reviewed rows (e.g. from a food photo) in one update; each is queued for the API.
+  void addMeals(List<MealLog> rows) {
+    if (rows.isEmpty) return;
+    update((s) => s.meals.addAll(rows));
+    if (isLive) {
+      for (final m in rows) {
+        _queue(OutboxOp('meal', m.toJson()));
+      }
+    }
+  }
+
+  /// Sends a meal photo to the server's vision chain; the offline demo returns a canned thali.
+  /// Nothing is logged here: the member reviews the items first.
+  Future<PhotoResult> analyzeFoodPhoto(List<int> bytes, {String filename = 'meal.jpg', String? note}) async {
+    if (!isLive) {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      return demoPhotoResult(ref.read(catalogProvider));
+    }
+    return PhotoResult.fromJson(await _api.foodPhoto(bytes, filename: filename, lang: s.lang, note: note));
   }
 
   void removeMeal(String id) {

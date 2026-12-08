@@ -1,21 +1,51 @@
-import { Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Put, Query } from '@nestjs/common'
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
-import { IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Max, Min } from 'class-validator'
+import { BadRequestException, Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
+import { FileInterceptor } from '@nestjs/platform-express'
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
+import { Throttle } from '@nestjs/throttler'
+import { IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Max, Min, ValidateIf } from 'class-validator'
 import type { Diet, MealSlot, Prisma } from '@prisma/client'
+import { memoryStorage } from 'multer'
 import { PrismaService } from '../common/prisma.service'
 import { CurrentUser, Public, requireMember, type AuthUser } from '../common/auth.decorators'
 import { DAY, dateOnly, istToday, isoDay } from '../common/util'
 import { assertCanAccessMember } from '../members/access'
+import { AiModule } from '../ai/ai.module'
+import { AiService } from '../ai/ai.service'
+import { guardOutput, type Lang } from '../ai/safety'
 import { buildWeekPlan, groceryList, type FoodLite } from './mealplan'
+import { buildPhotoPrompt, IMAGE_MIME, MAX_IMAGE_BYTES, NO_FOOD, normaliseItems, parsePhotoReply, PHOTO_DISCLAIMER, sniffImage, sumItems } from './food-photo'
 
 const SLOTS = ['BREAKFAST', 'LUNCH', 'SNACK', 'DINNER'] as const
 
 export class MealDto {
   @IsDateString() date: string
   @IsIn(SLOTS) slot: MealSlot
-  @IsString() foodId: string
+  /** Food database id. Leave out for a custom item and send name + kcal/protein/carbs/fat (per 1 qty) instead. */
+  @IsOptional() @IsString() foodId?: string
   @IsNumber() @Min(0.25) @Max(20) qty: number
+  @ValidateIf((o: MealDto) => !o.foodId) @IsString() @Length(1, 80) name?: string
+  @ValidateIf((o: MealDto) => !o.foodId) @IsNumber() @Min(0) @Max(2500) kcal?: number
+  @ValidateIf((o: MealDto) => !o.foodId) @IsNumber() @Min(0) @Max(300) protein?: number
+  @ValidateIf((o: MealDto) => !o.foodId) @IsNumber() @Min(0) @Max(400) carbs?: number
+  @ValidateIf((o: MealDto) => !o.foodId) @IsNumber() @Min(0) @Max(200) fat?: number
+  @IsOptional() @IsIn(['manual', 'plan', 'photo']) source?: 'manual' | 'plan' | 'photo'
+  @IsOptional() @IsNumber() @Min(0) @Max(1) confidence?: number
   @IsOptional() @IsString() @Length(1, 64) clientRef?: string
+}
+export class FoodPhotoDto {
+  /** Alternative to the multipart `image` file: a data URL or bare base64 JPEG/PNG/WebP. */
+  @IsOptional() @IsString() imageBase64?: string
+  @IsOptional() @IsIn(['en', 'hi', 'kn']) lang?: Lang
+  /** Optional hint from the member, e.g. "two chapatis and dal". */
+  @IsOptional() @IsString() @Length(0, 200) note?: string
+}
+
+/** Nutrition of one meal row: the food database values, or the custom values stored on the row. */
+export function rowMacros(x: { foodId: string | null; qty: number; kcal?: number | null; protein?: number | null; carbs?: number | null; fat?: number | null }, food: Record<string, FoodLite>) {
+  const f = x.foodId ? food[x.foodId] : undefined
+  if (f) return { kcal: f.kcal * x.qty, protein: f.protein * x.qty, carbs: f.carbs * x.qty, fat: f.fat * x.qty }
+  if (x.kcal == null) return null
+  return { kcal: x.kcal * x.qty, protein: (x.protein ?? 0) * x.qty, carbs: (x.carbs ?? 0) * x.qty, fat: (x.fat ?? 0) * x.qty }
 }
 export class MealQtyDto {
   @IsNumber() @Min(0.25) @Max(20) qty: number
@@ -50,14 +80,14 @@ export class NutritionService {
     ])
     const totals = { kcal: 0, protein: 0, carbs: 0, fat: 0 }
     const rows = meals.map((x) => {
-      const f = food[x.foodId]
-      if (f) {
-        totals.kcal += f.kcal * x.qty
-        totals.protein += f.protein * x.qty
-        totals.carbs += f.carbs * x.qty
-        totals.fat += f.fat * x.qty
+      const m = rowMacros(x, food)
+      if (m) {
+        totals.kcal += m.kcal
+        totals.protein += m.protein
+        totals.carbs += m.carbs
+        totals.fat += m.fat
       }
-      return { ...x, food: f ?? null }
+      return { ...x, food: (x.foodId && food[x.foodId]) || null }
     })
     const r = (n: number) => Math.round(n * 10) / 10
     return { date: isoDay(d), meals: rows, totals: { kcal: Math.round(totals.kcal), protein: r(totals.protein), carbs: r(totals.carbs), fat: r(totals.fat) }, water: water?.glasses ?? 0, targets: m }
@@ -77,10 +107,10 @@ export class NutritionService {
     }
     for (const m of meals) {
       const k = isoDay(m.date)
-      const f = food[m.foodId]
-      if (out[k] && f) {
-        out[k].kcal += Math.round(f.kcal * m.qty)
-        out[k].protein += Math.round(f.protein * m.qty)
+      const x = rowMacros(m, food)
+      if (out[k] && x) {
+        out[k].kcal += Math.round(x.kcal)
+        out[k].protein += Math.round(x.protein)
       }
     }
     for (const w of water) if (out[isoDay(w.date)]) out[isoDay(w.date)].water = w.glasses
@@ -98,7 +128,50 @@ export class NutritionService {
 @ApiTags('nutrition')
 @Controller()
 export class NutritionController {
-  constructor(private readonly prisma: PrismaService, private readonly svc: NutritionService) {}
+  constructor(private readonly prisma: PrismaService, private readonly svc: NutritionService, private readonly ai: AiService) {}
+
+  /**
+   * Food photo → identified dishes with estimated portion, kcal, protein, carbs and fat.
+   * Multipart field `image` (JPEG/PNG/WebP, max 5 MB) or JSON `imageBase64`. Runs through the vision
+   * provider chain (AI_VISION_ORDER / admin `ai.visionOrder`). Nothing is logged and the photo is not
+   * stored: the member reviews the items and logs them with POST /meals (source "photo").
+   */
+  @ApiBearerAuth() @ApiConsumes('multipart/form-data', 'application/json')
+  @ApiBody({ schema: { type: 'object', properties: { image: { type: 'string', format: 'binary' }, imageBase64: { type: 'string' }, lang: { type: 'string', enum: ['en', 'hi', 'kn'] }, note: { type: 'string' } } } })
+  @Throttle({ default: { limit: Number(process.env.FOOD_PHOTO_RATE_PER_MIN ?? 6), ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('image', { storage: memoryStorage(), limits: { fileSize: MAX_IMAGE_BYTES, files: 1 } }))
+  @Post('nutrition/photo')
+  async photo(@CurrentUser() u: AuthUser, @UploadedFile() file: Express.Multer.File | undefined, @Body() dto: FoodPhotoDto) {
+    let buf: Buffer | undefined = file?.buffer
+    if (!buf && dto.imageBase64) {
+      buf = Buffer.from(dto.imageBase64.replace(/^data:[^;]+;base64,/, ''), 'base64')
+      if (buf.length > MAX_IMAGE_BYTES) throw new BadRequestException('Photo is larger than 5 MB')
+    }
+    if (!buf?.length) throw new BadRequestException('Attach a photo as the "image" field or send imageBase64')
+    const mime = sniffImage(buf)
+    if (!mime || !IMAGE_MIME.includes(mime)) throw new BadRequestException('Use a JPEG, PNG or WebP photo')
+    const lang: Lang = dto.lang ?? 'en'
+    const foods = Object.values(await this.svc.foods())
+    const r = await this.ai.complete('vision', [
+      { role: 'user', content: [
+        { type: 'text', text: buildPhotoPrompt(foods, dto.note) },
+        { type: 'image_url', image_url: { url: `data:${mime};base64,${buf.toString('base64')}` } },
+      ] },
+    ], { maxTokens: 1500, temperature: 0.2, userId: u.sub, branchId: u.branchId, lang })
+    let raw
+    try {
+      raw = parsePhotoReply(r.text)
+    } catch {
+      throw new BadRequestException({ message: 'The photo could not be read. Try again or add items by hand.', provider: r.provider, attempts: r.attempts })
+    }
+    const items = normaliseItems(raw, foods, lang)
+    return {
+      items, totals: sumItems(items), estimate: true, disclaimer: PHOTO_DISCLAIMER[lang], message: items.length ? null : NO_FOOD[lang],
+      provider: r.provider, providerName: r.providerName, model: r.model, attempts: r.attempts,
+      // The member's note is screened like any coach message; the photo itself is never stored.
+      flags: r.flags, safetyNote: r.safetyNote, redacted: r.redacted || guardOutput(dto.note ?? '').redacted, stored: false,
+    }
+  }
 
   /** Indian food database (134 items). diet=VEG returns vegan+veg, EGG adds egg, NONVEG returns everything. */
   @Public() @Get('foods')
@@ -130,12 +203,15 @@ export class NutritionController {
   @ApiBearerAuth() @Post('meals')
   async add(@CurrentUser() u: AuthUser, @Body() dto: MealDto) {
     const memberId = requireMember(u)
-    if (!(await this.svc.foods())[dto.foodId]) throw new NotFoundException('Unknown food')
+    if (dto.foodId && !(await this.svc.foods())[dto.foodId]) throw new NotFoundException('Unknown food')
     if (dto.clientRef) {
       const dup = await this.prisma.mealLog.findUnique({ where: { memberId_clientRef: { memberId, clientRef: dto.clientRef } } })
       if (dup) return dup
     }
-    return this.prisma.mealLog.create({ data: { ...dto, date: dateOnly(dto.date), memberId } })
+    const custom = dto.foodId ? {} : { name: dto.name, kcal: dto.kcal, protein: dto.protein, carbs: dto.carbs, fat: dto.fat }
+    return this.prisma.mealLog.create({
+      data: { date: dateOnly(dto.date), slot: dto.slot, foodId: dto.foodId ?? null, qty: dto.qty, source: dto.source ?? 'manual', confidence: dto.confidence, clientRef: dto.clientRef, memberId, ...custom },
+    })
   }
 
   @ApiBearerAuth() @Patch('meals/:id')
@@ -182,5 +258,5 @@ export class NutritionController {
   }
 }
 
-@Module({ controllers: [NutritionController], providers: [NutritionService], exports: [NutritionService] })
+@Module({ imports: [AiModule], controllers: [NutritionController], providers: [NutritionService], exports: [NutritionService] })
 export class NutritionModule {}

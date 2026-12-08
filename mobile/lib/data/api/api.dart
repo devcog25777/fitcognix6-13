@@ -122,8 +122,28 @@ class FitCognixApi {
 
   // ---- nutrition ---------------------------------------------------------
   Future<List<MealLog>> meals(String date) => _call(() => dio.get('meals', queryParameters: {'date': date}), (d) => _list(d).map(MealLog.fromJson).toList());
-  Future<Json> logMeal(MealLog m) =>
-      _call(() => dio.post('meals', data: {'date': m.date, 'slot': m.slot.name.toUpperCase(), 'foodId': m.foodId, 'qty': m.qty}));
+  Future<Json> logMeal(MealLog m) => _call(() => dio.post('meals', data: {
+        'date': m.date,
+        'slot': m.slot.name.toUpperCase(),
+        'qty': m.qty,
+        'clientRef': m.id,
+        if (!m.isCustom) 'foodId': m.foodId,
+        if (m.isCustom) ...{'name': m.name ?? 'Custom item', 'kcal': m.kcal ?? 0, 'protein': m.p ?? 0, 'carbs': m.c ?? 0, 'fat': m.f ?? 0},
+        if (m.source != 'manual') 'source': m.source,
+        'confidence': ?m.confidence,
+      }));
+
+  /// Food photo → detected items with approximate nutrition (POST /nutrition/photo, vision chain on the server).
+  /// Nothing is logged and the photo is not stored; the member reviews and logs the items.
+  Future<Json> foodPhoto(List<int> bytes, {String filename = 'meal.jpg', String? lang, String? note}) => _call(() => dio.post(
+        'nutrition/photo',
+        data: FormData.fromMap({
+          'image': MultipartFile.fromBytes(bytes, filename: filename, contentType: DioMediaType('image', filename.toLowerCase().endsWith('.png') ? 'png' : 'jpeg')),
+          'lang': ?lang,
+          'note': ?note,
+        }),
+        options: Options(contentType: 'multipart/form-data', receiveTimeout: const Duration(seconds: 90)),
+      ));
   Future<void> deleteMeal(String id) => _call(() => dio.delete('meals/$id'), (_) {});
   Future<void> setWater(String date, int glasses) => _call(() => dio.put('water', data: {'date': date, 'glasses': glasses}), (_) {});
 

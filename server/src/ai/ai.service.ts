@@ -2,7 +2,7 @@ import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common'
 import { PrismaService } from '../common/prisma.service'
 import { RedisService } from '../common/redis.service'
 import { SettingsService } from '../common/settings.service'
-import { allProviders, DEFAULT_ORDER, isConfigured, loadProviders, type ServerProvider, type Task } from './providers'
+import { allProviders, envOrder, isConfigured, loadProviders, loadVisionProviders, type ServerProvider, type Task } from './providers'
 import { detectLang, detectRedFlags, guardOutput, SAFETY_SYSTEM, safetyNote, type Lang, type RedFlag } from './safety'
 
 export type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
@@ -39,32 +39,41 @@ export class AiService {
   private readonly log = new Logger('AI')
   constructor(private readonly redis: RedisService, private readonly prisma: PrismaService, private readonly settings: SettingsService) {}
 
-  async providers() {
+  /** The failover chain for a task. Vision has its own order (`ai.visionOrder` / AI_VISION_ORDER). */
+  async providers(task: Task = 'chat') {
+    if (task === 'vision') {
+      const order = await this.settings.get<string[] | null>('ai.visionOrder', null)
+      const disabled = await this.settings.get<string[]>('ai.visionDisabled', [])
+      return loadVisionProviders(order, disabled)
+    }
     const order = await this.settings.get<string[] | null>('ai.order', null)
     const disabled = await this.settings.get<string[]>('ai.disabled', [])
     return loadProviders(order, disabled)
   }
 
-  /** Every known provider with configured/enabled state, position and live cool-down. */
+  /** Every known provider with configured/enabled state, position and live cool-down, for the text chain and the vision chain. */
   async status() {
-    const order = (await this.settings.get<string[] | null>('ai.order', null)) ?? (process.env.AI_PROVIDER_ORDER ?? DEFAULT_ORDER).split(',').map((s) => s.trim())
+    const order = (await this.settings.get<string[] | null>('ai.order', null)) ?? envOrder('chat')
     const disabled = await this.settings.get<string[]>('ai.disabled', [])
+    const vOrder = (await this.settings.get<string[] | null>('ai.visionOrder', null)) ?? envOrder('vision')
+    const vDisabled = await this.settings.get<string[]>('ai.visionDisabled', [])
     const all = allProviders()
     const ranked = [...order.map((id) => all.find((p) => p.id === id)).filter(Boolean), ...all.filter((p) => !order.includes(p.id))] as ServerProvider[]
     return Promise.all(
       ranked.map(async (p) => ({
         id: p.id, name: p.name, model: p.model, visionModel: p.visionModel ?? null, free: p.free,
         configured: isConfigured(p), enabled: order.includes(p.id) && !disabled.includes(p.id), position: order.indexOf(p.id),
+        vision: { enabled: !!p.visionModel && vOrder.includes(p.id) && !vDisabled.includes(p.id), position: vOrder.indexOf(p.id) },
         cooldown: await this.redis.get(`ai:cool:${p.id}`),
       })),
     )
   }
 
-  async setOrder(order: string[], disabled: string[], by: string) {
+  async setOrder(order: string[], disabled: string[], by: string, chain: 'chat' | 'vision' = 'chat') {
     const known = new Set(allProviders().map((p) => p.id))
     const clean = order.filter((id) => known.has(id))
-    await this.settings.set('ai.order', clean, by)
-    await this.settings.set('ai.disabled', disabled.filter((id) => known.has(id)), by)
+    await this.settings.set(chain === 'vision' ? 'ai.visionOrder' : 'ai.order', clean, by)
+    await this.settings.set(chain === 'vision' ? 'ai.visionDisabled' : 'ai.disabled', disabled.filter((id) => known.has(id)), by)
     return this.status()
   }
 
@@ -77,7 +86,8 @@ export class AiService {
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), Number(process.env.AI_TIMEOUT_MS ?? 30000))
     try {
-      let url = p.id === 'pollinations' ? p.baseUrl : `${p.baseUrl.replace(/\/$/, '')}/chat/completions`
+      const base = task === 'vision' && p.visionBaseUrl ? p.visionBaseUrl : p.baseUrl
+      let url = p.id === 'pollinations' && base === p.baseUrl ? base : `${base.replace(/\/$/, '')}/chat/completions`
       let headers: Record<string, string> = { 'Content-Type': 'application/json' }
       let body: unknown = { model, messages, max_tokens: maxTokens, temperature }
       if (p.sendAuth && p.apiKey) headers.Authorization = `Bearer ${p.apiKey}`
@@ -123,8 +133,8 @@ export class AiService {
     const userText = typeof lastUser?.content === 'string' ? lastUser.content : lastUser?.content.filter((c): c is { type: 'text'; text: string } => c.type === 'text').map((c) => c.text).join(' ') ?? ''
     const flags = detectRedFlags(userText)
     const withSafety: Msg[] = [{ role: 'system', content: SAFETY_SYSTEM }, ...messages]
-    let list = (await this.providers()).filter((p) => task !== 'vision' || !!p.visionModel)
-    if (opts.only) list = allProviders().filter((p) => p.id === opts.only && isConfigured(p))
+    let list = await this.providers(task)
+    if (opts.only) list = allProviders().filter((p) => p.id === opts.only && isConfigured(p) && (task !== 'vision' || !!p.visionModel))
     const attempts: CompleteResult['attempts'] = []
 
     for (const p of list) {

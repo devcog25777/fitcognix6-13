@@ -1380,6 +1380,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Server'**
   String get setServer;
+
+  /// No description provided for @photoLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log from a photo'**
+  String get photoLog;
+
+  /// No description provided for @photoTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get photoTake;
+
+  /// No description provided for @photoPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get photoPick;
+
+  /// No description provided for @photoPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo goes to your FitCognix server only to read the plate. It is not stored.'**
+  String get photoPrivacy;
+
+  /// No description provided for @photoAnalyzing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your plate…'**
+  String get photoAnalyzing;
+
+  /// No description provided for @photoReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check before logging'**
+  String get photoReview;
+
+  /// No description provided for @photoEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate estimate'**
+  String get photoEstimate;
+
+  /// No description provided for @photoDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated from a photo. Portions, oil and ghee are hard to see, so treat these numbers as approximate and correct anything that looks off. Not medical or dietary advice.'**
+  String get photoDisclaimer;
+
+  /// No description provided for @photoConfHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Likely'**
+  String get photoConfHigh;
+
+  /// No description provided for @photoConfMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe'**
+  String get photoConfMedium;
+
+  /// No description provided for @photoConfLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure — check'**
+  String get photoConfLow;
+
+  /// No description provided for @photoMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Food database'**
+  String get photoMatched;
+
+  /// No description provided for @photoCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'AI estimate'**
+  String get photoCustom;
+
+  /// No description provided for @photoChangeFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Change food'**
+  String get photoChangeFood;
+
+  /// No description provided for @photoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get photoRemove;
+
+  /// No description provided for @photoAddFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a missed food'**
+  String get photoAddFood;
+
+  /// No description provided for @photoNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found in this photo. Try a closer, well-lit shot or add foods by hand.'**
+  String get photoNothing;
+
+  /// No description provided for @photoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read the photo right now. Try again, or add foods by hand.'**
+  String get photoFailed;
+
+  /// No description provided for @photoDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo result. Connect a server to read your own photos.'**
+  String get photoDemo;
+
+  /// No description provided for @photoNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is not available on this device.'**
+  String get photoNoCamera;
+
+  /// No description provided for @ovTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Next step'**
+  String get ovTitle;
+
+  /// No description provided for @ovAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this'**
+  String get ovAccept;
+
+  /// No description provided for @ovApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied'**
+  String get ovApplied;
+
+  /// No description provided for @photoLogItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Log {count} items'**
+  String photoLogItems(int count);
+
+  /// No description provided for @photoLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items logged to {slot}'**
+  String photoLogged(int count, String slot);
+
+  /// No description provided for @photoVia.
+  ///
+  /// In en, this message translates to:
+  /// **'Read by {provider}'**
+  String photoVia(String provider);
+
+  /// No description provided for @ovUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time you hit every rep. Try {kg} kg × {reps}.'**
+  String ovUp(String kg, int reps);
+
+  /// No description provided for @ovReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Same weight, aim for {reps} reps a set ({kg} kg).'**
+  String ovReps(String kg, int reps);
+
+  /// No description provided for @ovRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat {kg} kg × {reps} and own every rep.'**
+  String ovRepeat(String kg, int reps);
+
+  /// No description provided for @ovDeload.
+  ///
+  /// In en, this message translates to:
+  /// **'Two tough sessions in a row. Drop to {kg} kg × {reps} and build back up.'**
+  String ovDeload(String kg, int reps);
+
+  /// No description provided for @ovBodyweight.
+  ///
+  /// In en, this message translates to:
+  /// **'Aim for {reps} reps a set this time.'**
+  String ovBodyweight(int reps);
 }
 
 class _AppLocalizationsDelegate

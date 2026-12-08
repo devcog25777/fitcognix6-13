@@ -227,5 +227,107 @@
   "trainerNothingPending": "Nothing waiting for review.",
   "formNeedsDevice": "Form check needs the phone camera. It is not available on this device.",
   "formNoPose": "Step back until your whole body is in frame.",
-  "setServer": "Server"
+  "setServer": "Server",
+  "photoLog": "Log from a photo",
+  "photoTake": "Take a photo",
+  "photoPick": "Choose from gallery",
+  "photoPrivacy": "The photo goes to your FitCognix server only to read the plate. It is not stored.",
+  "photoAnalyzing": "Reading your plate…",
+  "photoReview": "Check before logging",
+  "photoEstimate": "Approximate estimate",
+  "photoDisclaimer": "Estimated from a photo. Portions, oil and ghee are hard to see, so treat these numbers as approximate and correct anything that looks off. Not medical or dietary advice.",
+  "photoConfHigh": "Likely",
+  "photoConfMedium": "Maybe",
+  "photoConfLow": "Unsure — check",
+  "photoMatched": "Food database",
+  "photoCustom": "AI estimate",
+  "photoChangeFood": "Change food",
+  "photoRemove": "Remove",
+  "photoAddFood": "Add a missed food",
+  "photoNothing": "Nothing found in this photo. Try a closer, well-lit shot or add foods by hand.",
+  "photoFailed": "Couldn’t read the photo right now. Try again, or add foods by hand.",
+  "photoDemo": "Demo result. Connect a server to read your own photos.",
+  "photoNoCamera": "The camera is not available on this device.",
+  "ovTitle": "Next step",
+  "ovAccept": "Use this",
+  "ovApplied": "Applied",
+  "photoLogItems": "Log {count} items",
+  "@photoLogItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoLogged": "{count} items logged to {slot}",
+  "@photoLogged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "photoVia": "Read by {provider}",
+  "@photoVia": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "ovUp": "Last time you hit every rep. Try {kg} kg × {reps}.",
+  "@ovUp": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "ovReps": "Same weight, aim for {reps} reps a set ({kg} kg).",
+  "@ovReps": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "ovRepeat": "Repeat {kg} kg × {reps} and own every rep.",
+  "@ovRepeat": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "ovDeload": "Two tough sessions in a row. Drop to {kg} kg × {reps} and build back up.",
+  "@ovDeload": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "ovBodyweight": "Aim for {reps} reps a set this time.",
+  "@ovBodyweight": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      }
+    }
+  }
 }

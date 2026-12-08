@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../core/util.dart';
 import '../../data/models.dart';
 import '../../domain/derived.dart';
+import '../../domain/overload.dart';
 import '../../state/app_controller.dart';
 import '../../state/providers.dart';
 import '../../widgets/ui.dart';
@@ -35,6 +36,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   late final PlanDay? _day;
   late final List<List<_LiveSet>> _sets;
   late final Map<String, Best> _best;
+  late final List<OverloadHint?> _hints;
+  final Set<int> _applied = {};
   final _started = DateTime.now();
   Timer? _tick;
   int _restLeft = 0;
@@ -49,6 +52,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final prog = cat.programmeById[s.profile.programmeId];
     _day = widget.dayName != null ? prog?.days.where((d) => d.name == widget.dayName).firstOrNull : (planDayFor(cat, s.profile.programmeId) ?? prog?.days.first);
     _best = bestLifts(s.workouts);
+    _hints = [for (final it in _day?.items ?? const <PlanItem>[]) suggestOverload(item: it, workouts: s.workouts, exercise: cat.exerciseById[it.ex])];
     _sets = [
       for (final it in _day?.items ?? const <PlanItem>[])
         () {
@@ -172,6 +176,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                   ),
                   if (_prs.contains(it.ex)) const Tag('PR', color: FcColors.volt, filled: true, icon: Icons.emoji_events),
                 ]),
+                if (_hints[ei] != null) _hintRow(ei, _hints[ei]!),
                 const Gap(8),
                 for (var si = 0; si < _sets[ei].length; si++) _setRow(ei, si),
               ]),
@@ -189,6 +194,59 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         }),
         finish: FilledButton.icon(onPressed: _finish, icon: const Icon(Icons.flag), label: Text('${l.trainFinish} · $_doneCount/$_total')),
       ),
+    );
+  }
+
+  String _hintText(OverloadHint h) {
+    final l = context.l;
+    return switch (h.kind) {
+      OverloadKind.increaseWeight => l.ovUp(h.kgLabel, h.reps),
+      OverloadKind.addReps => l.ovReps(h.kgLabel, h.reps),
+      OverloadKind.repeat => l.ovRepeat(h.kgLabel, h.reps),
+      OverloadKind.deload => l.ovDeload(h.kgLabel, h.reps),
+      OverloadKind.bodyweightReps => l.ovBodyweight(h.reps),
+    };
+  }
+
+  /// Fills the sets not yet ticked with the suggested weight and reps.
+  void _applyHint(int ei, OverloadHint h) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      for (final st in _sets[ei]) {
+        if (st.done) continue;
+        st.reps = h.reps;
+        if (h.kind != OverloadKind.bodyweightReps) st.kg = h.kg;
+      }
+      _applied.add(ei);
+    });
+  }
+
+  Widget _hintRow(int ei, OverloadHint h) {
+    final fc = context.fc;
+    final applied = _applied.contains(ei);
+    final icon = switch (h.kind) {
+      OverloadKind.increaseWeight || OverloadKind.addReps || OverloadKind.bodyweightReps => Icons.trending_up,
+      OverloadKind.deload => Icons.trending_down,
+      OverloadKind.repeat => Icons.replay,
+    };
+    return Container(
+      key: Key('overload-$ei'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+      decoration: BoxDecoration(color: fc.accentSoft, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        Icon(icon, size: 18, color: fc.accentText),
+        const Gap(8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(context.l.ovTitle.toUpperCase(), style: context.tt.labelSmall),
+            Text(_hintText(h), style: context.tt.bodySmall?.copyWith(color: fc.text)),
+          ]),
+        ),
+        applied
+            ? Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Tag(context.l.ovApplied, icon: Icons.check))
+            : TextButton(key: Key('overload-accept-$ei'), onPressed: () => _applyHint(ei, h), child: Text(context.l.ovAccept)),
+      ]),
     );
   }
 

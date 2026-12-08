@@ -196,17 +196,55 @@ class WorkoutLog {
 enum MealSlot { breakfast, lunch, snack, dinner }
 
 class MealLog {
-  MealLog({required this.id, required this.date, required this.slot, required this.foodId, required this.qty});
-  final String id, date, foodId;
+  MealLog({
+    required this.id,
+    required this.date,
+    required this.slot,
+    required this.foodId,
+    required this.qty,
+    this.name,
+    this.kcal,
+    this.p,
+    this.c,
+    this.f,
+    this.source = 'manual',
+    this.confidence,
+  });
+  final String id, date;
+
+  /// Food database id; null for a custom item (a dish from a photo that is not in the database).
+  final String? foodId;
   final MealSlot slot;
   final double qty;
-  Json toJson() => {'id': id, 'date': date, 'slot': slot.name, 'foodId': foodId, 'qty': qty};
+
+  /// Custom item: name and nutrition per 1 qty (approximate when [source] is `photo`).
+  final String? name;
+  final double? kcal, p, c, f;
+
+  /// manual | plan | photo
+  final String source;
+  final double? confidence;
+
+  bool get isCustom => foodId == null || foodId!.isEmpty;
+
+  Json toJson() => {
+        'id': id, 'date': date, 'slot': slot.name, 'foodId': foodId, 'qty': qty,
+        if (name != null) 'name': name, if (kcal != null) 'kcal': kcal, if (p != null) 'p': p, if (c != null) 'c': c, if (f != null) 'f': f,
+        if (source != 'manual') 'source': source, if (confidence != null) 'confidence': confidence,
+      };
   factory MealLog.fromJson(Json j) => MealLog(
         id: '${j['id']}',
         date: '${j['date']}'.substring(0, 10),
         slot: MealSlot.values.firstWhere((s) => s.name == '${j['slot']}'.toLowerCase(), orElse: () => MealSlot.snack),
-        foodId: j['foodId'] as String,
+        foodId: j['foodId'] as String?,
         qty: _d(j['qty'], 1),
+        name: j['name'] as String?,
+        kcal: _dn(j['kcal']),
+        p: _dn(j['p'] ?? j['protein']),
+        c: _dn(j['c'] ?? j['carbs']),
+        f: _dn(j['f'] ?? j['fat']),
+        source: j['source'] as String? ?? 'manual',
+        confidence: _dn(j['confidence']),
       );
 }
 

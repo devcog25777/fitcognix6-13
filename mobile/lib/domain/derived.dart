@@ -28,10 +28,15 @@ class Macros {
   Macros operator +(Macros o) => Macros(kcal + o.kcal, p + o.p, c + o.c, f + o.f);
 }
 
-Macros totals(Catalog cat, Iterable<MealLog> meals) => meals.fold(Macros.zero, (a, m) {
-      final f = cat.foodById[m.foodId];
-      return f == null ? a : a + Macros(f.kcal * m.qty, f.p * m.qty, f.c * m.qty, f.f * m.qty);
-    });
+/// Nutrition of one logged row: database values × qty, or the custom values stored on the row.
+Macros mealMacros(Catalog cat, MealLog m) {
+  final f = m.foodId == null ? null : cat.foodById[m.foodId];
+  if (f != null) return Macros(f.kcal * m.qty, f.p * m.qty, f.c * m.qty, f.f * m.qty);
+  if (m.kcal == null) return Macros.zero;
+  return Macros(m.kcal! * m.qty, (m.p ?? 0) * m.qty, (m.c ?? 0) * m.qty, (m.f ?? 0) * m.qty);
+}
+
+Macros totals(Catalog cat, Iterable<MealLog> meals) => meals.fold(Macros.zero, (a, m) => a + mealMacros(cat, m));
 
 /// Consecutive active days (check-in or workout), allowing today to be still open.
 int streak(AppState s, [DateTime? clock]) {

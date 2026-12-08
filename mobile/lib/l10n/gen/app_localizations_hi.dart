@@ -667,4 +667,117 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get setServer => 'सर्वर';
+
+  @override
+  String get photoLog => 'फ़ोटो से लॉग करें';
+
+  @override
+  String get photoTake => 'फ़ोटो लें';
+
+  @override
+  String get photoPick => 'गैलरी से चुनें';
+
+  @override
+  String get photoPrivacy =>
+      'फ़ोटो सिर्फ़ प्लेट पहचानने के लिए आपके FitCognix सर्वर पर जाती है। इसे सेव नहीं किया जाता।';
+
+  @override
+  String get photoAnalyzing => 'आपकी प्लेट पढ़ी जा रही है…';
+
+  @override
+  String get photoReview => 'लॉग करने से पहले जाँचें';
+
+  @override
+  String get photoEstimate => 'अनुमानित मान';
+
+  @override
+  String get photoDisclaimer =>
+      'फ़ोटो से अनुमान। मात्रा, तेल और घी ठीक से नहीं दिखते, इसलिए इन संख्याओं को अनुमान मानें और जो गलत लगे उसे ठीक करें। यह चिकित्सा या आहार सलाह नहीं है।';
+
+  @override
+  String get photoConfHigh => 'संभावित';
+
+  @override
+  String get photoConfMedium => 'शायद';
+
+  @override
+  String get photoConfLow => 'पक्का नहीं — जाँचें';
+
+  @override
+  String get photoMatched => 'फ़ूड डेटाबेस';
+
+  @override
+  String get photoCustom => 'AI अनुमान';
+
+  @override
+  String get photoChangeFood => 'खाना बदलें';
+
+  @override
+  String get photoRemove => 'हटाएँ';
+
+  @override
+  String get photoAddFood => 'छूटा हुआ खाना जोड़ें';
+
+  @override
+  String get photoNothing =>
+      'इस फ़ोटो में कुछ नहीं मिला। पास से, अच्छी रोशनी में फ़ोटो लें या खाना खुद जोड़ें।';
+
+  @override
+  String get photoFailed =>
+      'अभी फ़ोटो नहीं पढ़ी जा सकी। फिर कोशिश करें या खाना खुद जोड़ें।';
+
+  @override
+  String get photoDemo => 'डेमो नतीजा। अपनी फ़ोटो पढ़वाने के लिए सर्वर जोड़ें।';
+
+  @override
+  String get photoNoCamera => 'इस डिवाइस पर कैमरा उपलब्ध नहीं है।';
+
+  @override
+  String get ovTitle => 'अगला कदम';
+
+  @override
+  String get ovAccept => 'यह लें';
+
+  @override
+  String get ovApplied => 'लागू हुआ';
+
+  @override
+  String photoLogItems(int count) {
+    return '$count आइटम लॉग करें';
+  }
+
+  @override
+  String photoLogged(int count, String slot) {
+    return '$slot में $count आइटम लॉग हुए';
+  }
+
+  @override
+  String photoVia(String provider) {
+    return '$provider ने पढ़ा';
+  }
+
+  @override
+  String ovUp(String kg, int reps) {
+    return 'पिछली बार सारे रेप्स पूरे हुए। अब $kg kg × $reps आज़माएँ।';
+  }
+
+  @override
+  String ovReps(String kg, int reps) {
+    return 'वही वज़न, हर सेट में $reps रेप्स का लक्ष्य ($kg kg)।';
+  }
+
+  @override
+  String ovRepeat(String kg, int reps) {
+    return '$kg kg × $reps दोहराएँ और हर रेप पक्का करें।';
+  }
+
+  @override
+  String ovDeload(String kg, int reps) {
+    return 'लगातार दो कठिन सेशन। $kg kg × $reps पर आएँ और फिर से बढ़ाएँ।';
+  }
+
+  @override
+  String ovBodyweight(int reps) {
+    return 'इस बार हर सेट में $reps रेप्स का लक्ष्य रखें।';
+  }
 }

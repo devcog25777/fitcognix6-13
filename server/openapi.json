@@ -2580,6 +2580,80 @@
         ]
       }
     },
+    "/api/nutrition/photo": {
+      "post": {
+        "operationId": "Nutrition_photo",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "imageBase64": {
+                    "type": "string"
+                  },
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "hi",
+                      "kn"
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "imageBase64": {
+                    "type": "string"
+                  },
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "hi",
+                      "kn"
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "nutrition"
+        ]
+      }
+    },
     "/api/foods": {
       "get": {
         "operationId": "Nutrition_foods",
@@ -2884,6 +2958,276 @@
         ]
       }
     },
+    "/api/ai/complete": {
+      "post": {
+        "operationId": "Ai_complete",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/plans/generate": {
+      "post": {
+        "operationId": "Ai_generate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratePlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/plans": {
+      "post": {
+        "operationId": "Ai_save",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      },
+      "get": {
+        "operationId": "Ai_plans",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/plans/{id}/review": {
+      "patch": {
+        "operationId": "Ai_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/providers": {
+      "get": {
+        "operationId": "Ai_providers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/providers/order": {
+      "put": {
+        "operationId": "Ai_order",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/providers/vision-order": {
+      "put": {
+        "operationId": "Ai_visionOrder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/providers/{id}/test": {
+      "post": {
+        "operationId": "Ai_test",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/providers/cooldowns/clear": {
+      "post": {
+        "operationId": "Ai_clear",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/progress": {
       "get": {
         "operationId": "Progress_list",
@@ -3092,247 +3436,6 @@
         ],
         "tags": [
           "progress"
-        ]
-      }
-    },
-    "/api/ai/complete": {
-      "post": {
-        "operationId": "Ai_complete",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CompleteDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/api/ai/plans/generate": {
-      "post": {
-        "operationId": "Ai_generate",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GeneratePlanDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/api/ai/plans": {
-      "post": {
-        "operationId": "Ai_save",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SavePlanDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "ai"
-        ]
-      },
-      "get": {
-        "operationId": "Ai_plans",
-        "parameters": [
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/api/ai/plans/{id}/review": {
-      "patch": {
-        "operationId": "Ai_review",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReviewDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/api/ai/providers": {
-      "get": {
-        "operationId": "Ai_providers",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/api/ai/providers/order": {
-      "put": {
-        "operationId": "Ai_order",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OrderDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/api/ai/providers/{id}/test": {
-      "post": {
-        "operationId": "Ai_test",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/api/ai/providers/cooldowns/clear": {
-      "post": {
-        "operationId": "Ai_clear",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "ai"
         ]
       }
     },
@@ -4716,12 +4819,51 @@
             ]
           },
           "foodId": {
-            "type": "string"
+            "type": "string",
+            "description": "Food database id. Leave out for a custom item and send name + kcal/protein/carbs/fat (per 1 qty) instead."
           },
           "qty": {
             "type": "number",
             "minimum": 0.25,
             "maximum": 20
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kcal": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2500
+          },
+          "protein": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 300
+          },
+          "carbs": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 400
+          },
+          "fat": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "plan",
+              "photo"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
           },
           "clientRef": {
             "type": "string",
@@ -4732,7 +4874,6 @@
         "required": [
           "date",
           "slot",
-          "foodId",
           "qty"
         ]
       },
@@ -4764,74 +4905,6 @@
         "required": [
           "date",
           "glasses"
-        ]
-      },
-      "MetricDto": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string"
-          },
-          "weightKg": {
-            "type": "number",
-            "minimum": 25,
-            "maximum": 300
-          },
-          "waistCm": {
-            "type": "number",
-            "minimum": 40,
-            "maximum": 200
-          },
-          "neckCm": {
-            "type": "number",
-            "minimum": 20,
-            "maximum": 70
-          },
-          "hipCm": {
-            "type": "number",
-            "minimum": 50,
-            "maximum": 200
-          },
-          "chestCm": {
-            "type": "number",
-            "minimum": 50,
-            "maximum": 200
-          },
-          "armCm": {
-            "type": "number",
-            "minimum": 15,
-            "maximum": 70
-          },
-          "thighCm": {
-            "type": "number",
-            "minimum": 30,
-            "maximum": 100
-          }
-        },
-        "required": [
-          "date",
-          "weightKg"
-        ]
-      },
-      "PhotoBase64Dto": {
-        "type": "object",
-        "properties": {
-          "dataUrl": {
-            "type": "string",
-            "description": "data:image/jpeg;base64,... (max ~5 MB)",
-            "pattern": "/^data:image\\/(jpeg|png|webp);base64,/"
-          },
-          "takenOn": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          }
-        },
-        "required": [
-          "dataUrl"
         ]
       },
       "CompleteDto": {
@@ -4983,6 +5056,74 @@
         },
         "required": [
           "order"
+        ]
+      },
+      "MetricDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "weightKg": {
+            "type": "number",
+            "minimum": 25,
+            "maximum": 300
+          },
+          "waistCm": {
+            "type": "number",
+            "minimum": 40,
+            "maximum": 200
+          },
+          "neckCm": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 70
+          },
+          "hipCm": {
+            "type": "number",
+            "minimum": 50,
+            "maximum": 200
+          },
+          "chestCm": {
+            "type": "number",
+            "minimum": 50,
+            "maximum": 200
+          },
+          "armCm": {
+            "type": "number",
+            "minimum": 15,
+            "maximum": 70
+          },
+          "thighCm": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "date",
+          "weightKg"
+        ]
+      },
+      "PhotoBase64Dto": {
+        "type": "object",
+        "properties": {
+          "dataUrl": {
+            "type": "string",
+            "description": "data:image/jpeg;base64,... (max ~5 MB)",
+            "pattern": "/^data:image\\/(jpeg|png|webp);base64,/"
+          },
+          "takenOn": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "dataUrl"
         ]
       },
       "ExpenseDto": {

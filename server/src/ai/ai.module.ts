@@ -139,6 +139,14 @@ export class AiController {
     return r
   }
 
+  /** Admin: set the vision (food photo) chain separately from the text chain. */
+  @ApiBearerAuth() @Permit('ai.admin') @Put('providers/vision-order')
+  async visionOrder(@CurrentUser() u: AuthUser, @Body() dto: OrderDto) {
+    const r = await this.ai.setOrder(dto.order, dto.disabled ?? [], u.sub, 'vision')
+    await this.audit.record(u, 'ai.visionOrder', 'AppSetting', 'ai.visionOrder', { order: dto.order, disabled: dto.disabled })
+    return r
+  }
+
   /** Admin: send a short test prompt to one provider (ignores cool-down). */
   @ApiBearerAuth() @Permit('ai.admin') @Post('providers/:id/test')
   async test(@Param('id') id: string) {

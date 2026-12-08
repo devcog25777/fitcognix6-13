@@ -13,6 +13,7 @@ import '../../state/app_controller.dart';
 import '../../state/providers.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/ui.dart';
+import 'food_photo_screen.dart';
 
 String slotLabel(AppLocalizations l, MealSlot s) => switch (s) {
       MealSlot.breakfast => l.nutBreakfast,
@@ -109,6 +110,24 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
           ]),
         ),
       ),
+      Pad(
+        child: FcCard(
+          key: const Key('photo-log-button'),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          onTap: () => startFoodPhoto(context, ref, slot: _slotForNow(), date: _date),
+          child: Row(children: [
+            Icon(Icons.photo_camera_outlined, color: context.fc.accentText),
+            const Gap(12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.photoLog, style: context.tt.titleSmall),
+                Text(l.photoEstimate, style: context.tt.bodySmall),
+              ]),
+            ),
+            Icon(Icons.chevron_right, color: context.fc.text3),
+          ]),
+        ),
+      ),
       for (final slot in MealSlot.values) Pad(child: _slotCard(context, slot, meals.where((m) => m.slot == slot).toList(), cat)),
       Pad(
         child: FcCard(
@@ -174,14 +193,26 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
             child: ListTile(
               dense: true,
               contentPadding: const EdgeInsets.only(right: 8),
-              title: Text(cat.foodById[m.foodId]?.name ?? m.foodId, style: context.tt.bodyMedium),
-              subtitle: Text('${_qty(m.qty)} × ${cat.foodById[m.foodId]?.serving ?? ''}', style: context.tt.bodySmall),
-              trailing: Text('${((cat.foodById[m.foodId]?.kcal ?? 0) * m.qty).round()} kcal', style: context.tt.labelMedium),
+              title: Row(children: [
+                Flexible(child: Text(cat.foodById[m.foodId]?.name ?? m.name ?? m.foodId ?? '—', style: context.tt.bodyMedium, overflow: TextOverflow.ellipsis)),
+                if (m.source == 'photo') ...[const Gap(6), Icon(Icons.photo_camera_outlined, size: 14, color: context.fc.text3)],
+              ]),
+              subtitle: Text(
+                cat.foodById[m.foodId] != null ? '${_qty(m.qty)} × ${cat.foodById[m.foodId]!.serving}' : '${_qty(m.qty)} × ${l.photoEstimate.toLowerCase()}',
+                style: context.tt.bodySmall,
+              ),
+              trailing: Text('${m.source == 'photo' ? '≈' : ''}${mealMacros(cat, m).kcal.round()} kcal', style: context.tt.labelMedium),
             ),
           ),
         if (items.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('—', style: context.tt.bodySmall)),
       ]),
     );
+  }
+
+  /// Meal slot that fits the time of day, used as the default for a photo.
+  MealSlot _slotForNow() {
+    final h = DateTime.now().hour;
+    return h < 11 ? MealSlot.breakfast : h < 16 ? MealSlot.lunch : h < 19 ? MealSlot.snack : MealSlot.dinner;
   }
 
   String _qty(double q) => q % 1 == 0 ? q.toStringAsFixed(0) : q.toStringAsFixed(1);

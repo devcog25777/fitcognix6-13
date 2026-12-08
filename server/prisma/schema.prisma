@@ -403,16 +403,27 @@ model Food {
 }
 
 model MealLog {
-  id        String        @id @default(cuid())
-  memberId  String
-  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  date      DateTime      @db.Date
-  slot      MealSlot
-  foodId    String
-  qty       Float
+  id         String        @id @default(cuid())
+  memberId   String
+  member     MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  date       DateTime      @db.Date
+  slot       MealSlot
+  /// Food database id; null for a custom item (e.g. a dish from a photo that is not in the database)
+  foodId     String?
+  qty        Float
+  /// Custom item: name and nutrition per 1 qty (all approximate when source = photo)
+  name       String?
+  kcal       Float?
+  protein    Float?
+  carbs      Float?
+  fat        Float?
+  /// manual | plan | photo
+  source     String        @default("manual")
+  /// Vision model confidence 0-1 for photo items
+  confidence Float?
   /// Client-generated id for idempotent offline sync
-  clientRef String?
-  createdAt DateTime      @default(now())
+  clientRef  String?
+  createdAt  DateTime      @default(now())
 
   @@unique([memberId, clientRef])
   @@index([memberId, date])
