@@ -2,7 +2,7 @@
 
 Training, nutrition and coaching for FitCognix studios in Hubballi–Dharwad. One app for members, trainers and the front office — in English, हिन्दी and ಕನ್ನಡ.
 
-**Live demo:** https://wowcars777.github.io/fitcognix5-16/
+**Live demo:** https://devcog25777.github.io/fitcognix6-13/
 
 The demo runs entirely in your browser with a seeded member (Rahul, ten weeks into a fat-loss block at the Vidyanagar branch). Switch between **Member**, **Trainer**, **Dietitian**, **Manager** (runs the Gokul Road branch) and **Admin** (the owner, sees every branch) in the top bar. Nothing you enter leaves the device except messages to the AI coach.
 
@@ -132,10 +132,10 @@ The server URL can also be set at runtime from the login screen (**Connect a ser
 
 ### Deploying the web app
 
-Pushing to `main` runs `.github/workflows/deploy.yml`, which builds `web/` (base `/fitcognix5-16/`) and publishes `web/dist` to the `gh-pages` branch with a `404.html` SPA fallback and `.nojekyll`. Pages serves that branch (Settings → Pages → Source: Deploy from a branch → `gh-pages` / root). A pre-built copy is also committed in `docs/`, so Pages can serve from **main / docs** instead. Refresh it with:
+Pushing to `main` runs `.github/workflows/deploy.yml`, which builds `web/` (base `/fitcognix6-13/`) and publishes `web/dist` to the `gh-pages` branch with a `404.html` SPA fallback and `.nojekyll`. Pages serves that branch (Settings → Pages → Source: Deploy from a branch → `gh-pages` / root). A pre-built copy is also committed in `docs/`, so Pages can serve from **main / docs** instead. Refresh it with:
 
 ```bash
-cd web && npm run build -- --base=/fitcognix5-16/ && rm -rf ../docs/assets && cp -r dist/* ../docs/ && cp dist/index.html ../docs/404.html
+cd web && npm run build -- --base=/fitcognix6-13/ && rm -rf ../docs/assets && cp -r dist/* ../docs/ && cp dist/index.html ../docs/404.html
 ```
 
 ## Repository

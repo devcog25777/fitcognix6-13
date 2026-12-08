@@ -1,6 +1,6 @@
 name: Deploy web to GitHub Pages
 
-# Builds the web demo (Vite base /fitcognix5-16/) and publishes web/dist to the gh-pages
+# Builds the web demo (Vite base /fitcognix6-13/) and publishes web/dist to the gh-pages
 # branch. Pages serves that branch: Settings → Pages → Source: Deploy from a branch → gh-pages / (root).
 
 on:
@@ -32,7 +32,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npm run build -- --base=/fitcognix5-16/
+      - run: npm run build -- --base=/fitcognix6-13/
       # SPA fallback for deep links, and stop Jekyll from dropping _-prefixed assets.
       - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4

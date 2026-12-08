@@ -184,7 +184,7 @@ function ReferralCard() {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   if (!referral) return null
-  const link = `https://wowcars777.github.io/fitcognix5-16/#/welcome?ref=${referral.code}`
+  const link = `https://devcog25777.github.io/fitcognix6-13/#/welcome?ref=${referral.code}`
   const msg = `Join me at FitCognix! Use my code ${referral.code} when you sign up: ${link}`
   const invite = () => {
     if (name.trim().length < 2 || !/^\+?[\d ]{10,15}$/.test(phone.trim())) return toast('Enter a name and mobile number')

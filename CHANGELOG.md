@@ -28,7 +28,7 @@
 
 ## 0.6.0 — Phase 5: multi-branch scale (2026-12-09)
 
-Repository renamed to **fitcognix5-16**; the demo now lives at https://wowcars777.github.io/fitcognix5-16/ (Vite base `/fitcognix5-16/` in `web/vite.config.ts`, `.github/workflows/deploy.yml` and the prebuilt `docs/`).
+Repository renamed to **fitcognix5-16** (now **fitcognix6-13**); the demo now lives at https://devcog25777.github.io/fitcognix6-13/ (Vite base `/fitcognix6-13/` in `web/vite.config.ts`, `.github/workflows/deploy.yml` and the prebuilt `docs/`).
 
 **Multi-branch**
 - New **branch manager** role (`MANAGER` on the API, "Manager" in the web and phone demos). The owner sees every branch; a manager sees only their own, and the API refuses (403) a request for any other branch.

@@ -10,7 +10,7 @@ export interface ShareCard {
   name: string
 }
 
-const APP_URL = 'https://wowcars777.github.io/fitcognix5-16/'
+const APP_URL = 'https://devcog25777.github.io/fitcognix6-13/'
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number) {
   const words = text.split(/\s+/)

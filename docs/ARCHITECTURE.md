@@ -11,7 +11,7 @@ fitcognix/
 
 ## Web app
 
-**Routing.** `HashRouter`, so deep links work on GitHub Pages without server rewrites. Vite `base` is `/fitcognix5-16/`.
+**Routing.** `HashRouter`, so deep links work on GitHub Pages without server rewrites. Vite `base` is `/fitcognix6-13/`.
 
 **State.** One store (`src/lib/store.ts`) built on `useSyncExternalStore`, persisted to `localStorage` under `fitcognix:state`. Seed data (`src/data/seed.ts`) is generated relative to today, so the demo always has a fresh-looking last ten weeks. Progress photos are kept under a separate key, compressed to ~720 px JPEG, and never leave the device.
 
