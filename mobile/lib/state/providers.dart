@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/server_config.dart';
 import '../data/api/api.dart';
 import '../data/api/token_store.dart';
 import '../data/catalog.dart';
@@ -12,4 +13,5 @@ final prefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedEr
 
 final localStoreProvider = Provider<LocalStore>((ref) => LocalStore(ref.watch(prefsProvider)));
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
-final apiProvider = Provider<FitCognixApi>((ref) => FitCognixApi(tokens: ref.watch(tokenStoreProvider)));
+/// Rebuilt whenever the server URL changes in Settings or on the login screen.
+final apiProvider = Provider<FitCognixApi>((ref) => FitCognixApi(tokens: ref.watch(tokenStoreProvider), baseUrl: ref.watch(apiBaseUrlProvider)));

@@ -167,8 +167,20 @@ class FitCognixApi {
   // ---- attendance (front desk / trainer) ---------------------------------
   Future<Json> checkin(String qr) => _call(() => dio.post('attendance/checkin', data: {'qr': qr}));
 
+  /// Member scans the branch door QR (`FCXB:<branch>:<code>`).
+  Future<Json> selfCheckin(String code) => _call(() => dio.post('attendance/self', data: {'code': code}));
+  Future<Json> health() => _call(() => dio.get('health'));
+
   // ---- trainer -----------------------------------------------------------
   Future<List<Json>> trainerMembers(String trainerId) => _call(() => dio.get('trainers/$trainerId/members'), _list);
+
+  /// The signed-in trainer's members with latest weight, last visit, membership end and pending AI plans.
+  Future<List<Json>> myTrainerMembers() => _call(() => dio.get('trainers/me/members'), _list);
+
+  /// Coach questions from this trainer's members that tripped the safety layer (last 30 days).
+  Future<List<Json>> trainerFlags() => _call(() => dio.get('trainers/me/flags'), _list);
+  Future<Json> assignProgramme(String memberId, String programmeId) =>
+      _call(() => dio.post('trainers/members/$memberId/programme', data: {'programmeId': programmeId}));
   Future<Json> logSession({required String memberId, required String date, required String kind, required String notes}) =>
       _call(() => dio.post('trainers/sessions', data: {'memberId': memberId, 'date': date, 'kind': kind, 'notes': notes}));
   Future<List<AiPlan>> pendingReviews() => _call(() => dio.get('trainers/me/reviews'), (d) => _list(d).map(AiPlan.fromJson).toList());

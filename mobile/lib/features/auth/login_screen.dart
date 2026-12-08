@@ -2,13 +2,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/config.dart';
 import '../../core/l10n.dart';
+import '../../core/server_config.dart';
 import '../../core/theme.dart';
 import '../../data/api/api.dart';
 import '../../state/app_controller.dart';
 import '../../state/providers.dart';
 import '../../widgets/ui.dart';
+import '../settings/server_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -69,6 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final l = context.l;
     final fc = context.fc;
     final lang = ref.watch(appProvider.select((s) => s?.lang ?? 'en'));
+    final server = ref.watch(apiBaseUrlProvider);
     return Scaffold(
       body: Stack(children: [
         // Ambient volt glow.
@@ -92,19 +94,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Row(children: [
                 const BrandMark(size: 34),
                 const Gap(10),
-                Text('FITCOGNIX', style: AppTheme.display(size: 24, color: fc.text, height: 1)),
+                Flexible(child: Text('FITCOGNIX', maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: AppTheme.display(size: 24, color: fc.text, height: 1))),
                 const Spacer(),
-                for (final code in ['en', 'hi', 'kn'])
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: ChoiceChip(
-                      label: Text(langLabel[code]!),
-                      selected: lang == code,
-                      onSelected: (_) => ref.read(appProvider.notifier).setLang(code),
-                      labelStyle: context.tt.labelMedium?.copyWith(color: lang == code ? FcColors.voltInk : fc.text2),
-                      visualDensity: VisualDensity.compact,
-                    ),
+                PopupMenuButton<String>(
+                  key: const Key('login-lang'),
+                  initialValue: lang,
+                  onSelected: (code) => ref.read(appProvider.notifier).setLang(code),
+                  itemBuilder: (_) => [for (final e in langLabel.entries) PopupMenuItem(value: e.key, child: Text(e.value))],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: fc.line)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.translate, size: 16, color: fc.text2),
+                      const Gap(6),
+                      Text(langLabel[lang]!, style: context.tt.labelMedium?.copyWith(color: fc.text2)),
+                    ]),
                   ),
+                ),
               ]),
               const Gap(56),
               Rise(child: Text(l.onbWelcome.toUpperCase(), style: AppTheme.display(size: 64, color: fc.text, height: 0.9))),
@@ -116,7 +122,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: FcCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     CardTitle(l.loginTitle, icon: Icons.phone_iphone),
-                    if (!AppConfig.hasServer) ...[
+                    if (server.isEmpty) ...[
                       Note(l.loginNoServer),
                     ] else ...[
                       TextField(
@@ -178,6 +184,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const Gap(10),
               Text(l.loginDemoNote, textAlign: TextAlign.center, style: context.tt.bodySmall?.copyWith(color: fc.text3)),
+              const Gap(6),
+              Center(
+                child: TextButton.icon(
+                  key: const Key('server-button'),
+                  onPressed: () => showServerDialog(context, ref),
+                  icon: const Icon(Icons.dns_outlined, size: 18),
+                  label: Text(server.isEmpty ? 'Connect a server' : server.replaceFirst(RegExp(r'^https?://'), ''), overflow: TextOverflow.ellipsis),
+                ),
+              ),
             ],
           ),
         ),

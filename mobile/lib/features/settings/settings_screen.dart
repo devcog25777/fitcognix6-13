@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/config.dart';
 import '../../core/l10n.dart';
+import '../../core/server_config.dart';
 import '../../core/theme.dart';
 import '../../core/util.dart';
 import '../../data/app_state.dart';
@@ -10,6 +10,7 @@ import '../../services/health_service.dart';
 import '../../services/push.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/ui.dart';
+import 'server_dialog.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -20,6 +21,7 @@ class SettingsScreen extends ConsumerWidget {
     final s = ref.watch(appProvider)!;
     final c = ref.read(appProvider.notifier);
     final pending = ref.watch(pendingSyncProvider);
+    final server = ref.watch(apiBaseUrlProvider);
     return FcPage(
       title: l.navSettings,
       slivers: [
@@ -45,12 +47,18 @@ class SettingsScreen extends ConsumerWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(s.source == DataSource.demo ? l.setDemo : l.setLive, style: context.tt.titleSmall),
                     Text(
-                      s.source == DataSource.demo ? l.loginDemoNote : '${AppConfig.apiUrl}${pending > 0 ? ' · $pending to sync' : ''}',
+                      s.source == DataSource.demo ? l.loginDemoNote : '$server${pending > 0 ? ' · $pending to sync' : ''}',
                       style: context.tt.bodySmall,
                     ),
                   ]),
                 ),
               ]),
+              const Gap(10),
+              OutlinedButton.icon(
+                onPressed: () => showServerDialog(context, ref),
+                icon: const Icon(Icons.dns_outlined),
+                label: Text(server.isEmpty ? 'Connect a server' : 'Server: ${server.replaceFirst(RegExp(r'^https?://'), '')}', overflow: TextOverflow.ellipsis),
+              ),
               if (s.source == DataSource.demo) ...[
                 const Gap(16),
                 CardTitle(l.setRole, icon: Icons.switch_account_outlined),
