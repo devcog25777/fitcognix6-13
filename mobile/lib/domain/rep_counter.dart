@@ -83,3 +83,19 @@ class RepCounter {
     return false;
   }
 }
+
+/// Picks the body side the camera sees better (higher mean landmark visibility).
+/// [lm] is keyed by ML Kit landmark names: `leftShoulder`, `rightKnee`, ….
+/// Returns null when either side is missing a joint or the best side is barely visible.
+Side? bestSide(Map<String, Pt> lm, {double minVisibility = 0.5}) {
+  Side? side(String p) {
+    final parts = [for (final j in ['Shoulder', 'Elbow', 'Wrist', 'Hip', 'Knee', 'Ankle']) lm['$p$j']];
+    if (parts.any((e) => e == null)) return null;
+    return Side(shoulder: parts[0]!, elbow: parts[1]!, wrist: parts[2]!, hip: parts[3]!, knee: parts[4]!, ankle: parts[5]!);
+  }
+
+  double vis(Side? s) => s == null ? -1 : [s.shoulder, s.elbow, s.wrist, s.hip, s.knee, s.ankle].fold(0.0, (a, p) => a + p.visibility) / 6;
+  final l = side('left'), r = side('right');
+  final best = vis(l) >= vis(r) ? l : r;
+  return vis(best) < minVisibility ? null : best;
+}
