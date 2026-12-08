@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { Building2, Check, CreditCard, FileText, Landmark, Loader2, Pause, Play, Printer, ShieldCheck, Smartphone } from 'lucide-react'
+import { ArrowRightLeft, Building2, Check, Copy, CreditCard, FileText, Gift, Landmark, Loader2, Pause, Play, Printer, ShieldCheck, Smartphone, Tag as TagIcon } from 'lucide-react'
 import { useStore, update } from '../lib/store'
 import { Modal, PageHead, toast } from '../components/ui'
-import { BRANCHES, PLANS, PLAN_BY_ID } from '../data/seed'
+import { PLANS, PLAN_BY_ID } from '../data/seed'
+import { allBranches, applyCoupon } from '../data/franchise'
+import { NewTransfer } from './Branches'
+import { useT } from '../lib/i18n'
 import type { Payment, Plan } from '../lib/types'
-import { addDays, daysBetween, fmtDate, iso, rupees, today, uid } from '../lib/util'
+import { addDays, daysBetween, escHtml, fmtDate, iso, printDocument, rupees, today, uid } from '../lib/util'
 
 const FREEZE_DAYS: Record<string, number> = { m1: 0, m3: 7, m6: 15, m12: 30 }
-const GSTIN = '29AAJFF4821K1ZP'
+const GSTIN = '29AAJFF4821K1Z4'
 
 function MemberCard() {
   const profile = useStore((s) => s.profile)
@@ -17,7 +20,8 @@ function MemberCard() {
   useEffect(() => {
     QRCode.toDataURL(`FCX:${profile.memberCode}:${ms.end}`, { margin: 0, width: 220, color: { dark: '#0b0b0c', light: '#ffffff' } }).then(setQr)
   }, [profile.memberCode, ms.end])
-  const branch = BRANCHES.find((b) => b.id === profile.branchId)
+  const franchise = useStore((s) => s.franchise)
+  const branch = allBranches(franchise).find((b) => b.id === profile.branchId)
   return (
     <div className="member-card">
       <div className="row between" style={{ position: 'relative' }}>
@@ -37,12 +41,23 @@ function MemberCard() {
 }
 
 function Checkout({ plan, onClose }: { plan: Plan | null; onClose: () => void }) {
+  const t = useT()
   const profile = useStore((s) => s.profile)
+  const coupons = useStore((s) => s.coupons ?? [])
   const [method, setMethod] = useState<'upi' | 'card' | 'nb'>('upi')
   const [stage, setStage] = useState<'choose' | 'paying' | 'done'>('choose')
   const [ref, setRef] = useState('')
-  useEffect(() => { if (plan) { setStage('choose'); setMethod('upi') } }, [plan])
+  const [code, setCode] = useState('')
+  const [applied, setApplied] = useState<{ code: string; discount: number } | null>(null)
+  const [codeErr, setCodeErr] = useState('')
+  useEffect(() => { if (plan) { setStage('choose'); setMethod('upi'); setApplied(null); setCode(''); setCodeErr('') } }, [plan])
   if (!plan) return null
+  const total = plan.price - (applied?.discount ?? 0)
+  const apply = () => {
+    const c = coupons.find((x) => x.code === code.trim().toUpperCase())
+    const r = applyCoupon(c, plan.id, plan.price, profile.branchId, today())
+    if ('error' in r) { setApplied(null); setCodeErr(r.error) } else { setApplied({ code: c!.code, discount: r.discount }); setCodeErr('') }
+  }
   const pay = () => {
     setStage('paying')
     const orderId = `order_${Math.random().toString(36).slice(2, 16)}`
@@ -51,11 +66,12 @@ function Checkout({ plan, onClose }: { plan: Plan | null; onClose: () => void })
       update((s) => {
         const n = s.payments.length + 420
         const p: Payment = {
-          id: uid('p'), date: today(), planId: plan.id, amount: plan.price,
+          id: uid('p'), date: today(), planId: plan.id, amount: total, listPrice: plan.price, discount: applied?.discount ?? 0, coupon: applied?.code, branchId: s.profile.branchId,
           method: method === 'upi' ? 'UPI · success@razorpay' : method === 'card' ? 'Card · Visa ···· 1111' : 'Netbanking · HDFC',
           ref: payId, status: 'paid', invoiceNo: `FCX/HBL/25-26/${String(n).padStart(4, '0')}`,
         }
         s.payments.unshift(p)
+        if (applied) { const c = s.coupons?.find((x) => x.code === applied.code); if (c) c.used++ }
         if (plan.kind === 'pt') s.membership.ptLeft += plan.sessions ?? 0
         else {
           const base = s.membership.end > today() ? s.membership.end : today()
@@ -71,8 +87,15 @@ function Checkout({ plan, onClose }: { plan: Plan | null; onClose: () => void })
       <div className="note warn" style={{ marginBottom: 14 }}><ShieldCheck /><div><b>Demo checkout.</b> Simulates Razorpay test mode. No real payment is taken. Production creates the order on the server and verifies the webhook signature.</div></div>
       {stage === 'choose' && (
         <>
-          <div className="row between"><div><div className="h3">{plan.name}</div><div className="small faint">{profile.name} · {profile.phone}</div></div><div className="num" style={{ fontSize: 30 }}>{rupees(plan.price)}</div></div>
-          <div className="small faint">Incl. 18% GST ({rupees(plan.price - plan.price / 1.18)})</div>
+          <div className="row between"><div><div className="h3">{plan.name}</div><div className="small faint">{profile.name} · {profile.phone}</div></div><div className="num" style={{ fontSize: 30 }}>{rupees(total)}</div></div>
+          {applied && <div className="small up">{t('mem.discount')} {applied.code}: −{rupees(applied.discount)} (was {rupees(plan.price)})</div>}
+          <div className="small faint">Incl. 18% GST ({rupees(total - total / 1.18)})</div>
+          <div className="row mt-s" style={{ gap: 8 }}>
+            <input className="input" style={{ textTransform: 'uppercase' }} placeholder={t('mem.coupon')} value={code} onChange={(e) => setCode(e.target.value)} aria-label={t('mem.coupon')} />
+            <button className="btn" onClick={apply} disabled={!code.trim()}><TagIcon /> {t('mem.apply')}</button>
+          </div>
+          {codeErr && <div className="small down mt-s">{codeErr}</div>}
+          {!applied && !codeErr && <div className="small faint mt-s">Try NEWYEAR15 or FIT500</div>}
           <div className="stack mt">
             {([['upi', 'UPI', 'GPay, PhonePe, Paytm, BHIM', Smartphone], ['card', 'Card', 'Visa, Mastercard, RuPay', CreditCard], ['nb', 'Netbanking', 'All major Indian banks', Landmark]] as const).map(([id, label, sub, Icon]) => (
               <button key={id} className={`goal-opt ${method === id ? 'on' : ''}`} style={{ flexDirection: 'row', alignItems: 'center' }} onClick={() => setMethod(id)}>
@@ -81,7 +104,7 @@ function Checkout({ plan, onClose }: { plan: Plan | null; onClose: () => void })
               </button>
             ))}
           </div>
-          <button className="btn primary lg block mt" onClick={pay}>Pay {rupees(plan.price)}</button>
+          <button className="btn primary lg block mt" onClick={pay}>Pay {rupees(total)}</button>
           <div className="small faint mt-s" style={{ textAlign: 'center' }}>Secured by Razorpay · test mode</div>
         </>
       )}
@@ -100,18 +123,34 @@ function Checkout({ plan, onClose }: { plan: Plan | null; onClose: () => void })
 
 function Invoice({ p, onClose }: { p: Payment | null; onClose: () => void }) {
   const profile = useStore((s) => s.profile)
+  const franchise = useStore((s) => s.franchise)
   if (!p) return null
   const plan = PLAN_BY_ID[p.planId]
   const taxable = p.amount / 1.18
   const half = (p.amount - taxable) / 2
+  const list = p.listPrice ?? p.amount
+  const bp = franchise?.profiles.find((b) => b.id === (p.branchId ?? profile.branchId))
+  const seller = bp?.model === 'franchise' ? `${bp.partner ?? 'FitCognix franchise'} (FitCognix ${bp.name} franchise)` : 'FitCognix Fitness LLP'
+  const gstin = bp?.gstin ?? GSTIN
+  const address = bp ? `FitCognix ${bp.name}, ${bp.city}, Karnataka` : '2nd floor, Vidyanagar Main Rd, Hubballi 580021, Karnataka'
+  const pdf = () => printDocument(`Invoice ${p.invoiceNo}`, `<div class="row"><div><div class="brand">FitCognix</div><div class="muted">${escHtml(seller)}<br>${escHtml(address)}<br>GSTIN ${escHtml(gstin)}</div></div>
+<div class="r"><h1>Tax invoice</h1><div class="muted">${escHtml(p.invoiceNo)}<br>${escHtml(fmtDate(p.date, { day: 'numeric', month: 'short', year: 'numeric' }))}</div></div></div>
+<h2>Billed to</h2><div>${escHtml(profile.name)} · ${escHtml(profile.phone)} · ${escHtml(profile.memberCode)}<br><span class="muted">Place of supply: Karnataka (29)</span></div>
+<table><thead><tr><th>Description</th><th>SAC</th><th class="r">Amount (₹)</th></tr></thead><tbody>
+<tr><td>${escHtml(plan.name)} ${plan.kind === 'pt' ? 'personal training' : 'membership'}</td><td>999723</td><td class="r">${list.toFixed(2)}</td></tr>
+${p.discount ? `<tr><td>Discount${p.coupon ? ` (${escHtml(p.coupon)})` : ''}</td><td></td><td class="r">−${p.discount.toFixed(2)}</td></tr>` : ''}
+<tr><td class="muted">Taxable value</td><td></td><td class="r muted">${taxable.toFixed(2)}</td></tr>
+<tr><td class="muted">CGST 9%</td><td></td><td class="r muted">${half.toFixed(2)}</td></tr><tr><td class="muted">SGST 9%</td><td></td><td class="r muted">${half.toFixed(2)}</td></tr>
+<tr class="tot"><td>Total (GST inclusive)</td><td></td><td class="r">${p.amount.toFixed(2)}</td></tr></tbody></table>
+<p class="muted">Paid via ${escHtml(p.method)} · ${escHtml(p.ref)}. Computer-generated invoice; no signature required.</p>`)
   return (
     <Modal open onClose={onClose} title="Tax invoice" wide>
       <div style={{ border: '1px solid var(--line-strong)', borderRadius: 8, padding: 20 }}>
         <div className="row between wrap">
           <div>
             <div className="brand-name">FitCognix</div>
-            <div className="small muted">FitCognix Fitness LLP · 2nd floor, Vidyanagar Main Rd, Hubballi 580021, Karnataka</div>
-            <div className="small muted">GSTIN {GSTIN} · demo</div>
+            <div className="small muted">{seller} · {address}</div>
+            <div className="small muted">GSTIN {gstin} · demo</div>
           </div>
           <div style={{ textAlign: 'right' }}>
             <div className="eyebrow">Invoice</div>
@@ -122,9 +161,11 @@ function Invoice({ p, onClose }: { p: Payment | null; onClose: () => void }) {
         <div className="divider" />
         <div className="small"><span className="faint">Billed to</span><br /><b>{profile.name}</b> · {profile.phone} · {profile.memberCode}<br />Place of supply: Karnataka (29)</div>
         <table className="table mt">
-          <thead><tr><th>Description</th><th>SAC</th><th className="r">Taxable value</th></tr></thead>
+          <thead><tr><th>Description</th><th>SAC</th><th className="r">Amount (₹)</th></tr></thead>
           <tbody>
-            <tr><td>{plan.name} {plan.kind === 'pt' ? 'personal training' : 'membership'}</td><td>999723</td><td className="r">{(Math.round(taxable * 100) / 100).toFixed(2)}</td></tr>
+            <tr><td>{plan.name} {plan.kind === 'pt' ? 'personal training' : 'membership'}</td><td>999723</td><td className="r">{list.toFixed(2)}</td></tr>
+            {!!p.discount && <tr><td>Discount{p.coupon ? ` (${p.coupon})` : ''}</td><td /><td className="r">−{p.discount.toFixed(2)}</td></tr>}
+            <tr><td className="faint">Taxable value</td><td /><td className="r">{(Math.round(taxable * 100) / 100).toFixed(2)}</td></tr>
             <tr><td className="faint">CGST 9%</td><td /><td className="r">{half.toFixed(2)}</td></tr>
             <tr><td className="faint">SGST 9%</td><td /><td className="r">{half.toFixed(2)}</td></tr>
             <tr><td><b>Total</b></td><td /><td className="r"><b>{rupees(p.amount)}</b></td></tr>
@@ -132,8 +173,82 @@ function Invoice({ p, onClose }: { p: Payment | null; onClose: () => void }) {
         </table>
         <div className="small faint mt">Paid via {p.method} · {p.ref}</div>
       </div>
-      <button className="btn mt" onClick={() => window.print()}><Printer /> Print / save PDF</button>
+      <button className="btn mt" onClick={pdf}><Printer /> Download PDF</button>
     </Modal>
+  )
+}
+
+function ReferralCard() {
+  const t = useT()
+  const referral = useStore((s) => s.referral)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  if (!referral) return null
+  const link = `https://wowcars777.github.io/fitcognix5-16/#/welcome?ref=${referral.code}`
+  const msg = `Join me at FitCognix! Use my code ${referral.code} when you sign up: ${link}`
+  const invite = () => {
+    if (name.trim().length < 2 || !/^\+?[\d ]{10,15}$/.test(phone.trim())) return toast('Enter a name and mobile number')
+    update((s) => { s.referral!.invites.unshift({ id: uid('rf'), name: name.trim(), phone: phone.trim(), date: today(), status: 'invited' }) })
+    navigator.clipboard?.writeText(msg)
+    toast('Invite copied — paste it in WhatsApp')
+    setName(''); setPhone('')
+  }
+  /** Demo: a friend who joined pays their first bill → the referrer gets the reward days. */
+  const reward = (id: string) => update((s) => {
+    const r = s.referral!.invites.find((x) => x.id === id)
+    if (!r || r.status !== 'joined') return
+    r.status = 'rewarded'
+    s.membership = { ...s.membership, end: iso(addDays(s.membership.end, s.referral!.rewardDays)), extendedDays: (s.membership.extendedDays ?? 0) + s.referral!.rewardDays }
+    const me = s.roster.find((m) => m.id === 'me')
+    if (me) me.expires = s.membership.end
+  })
+  const earned = referral.invites.filter((i) => i.status === 'rewarded').length * referral.rewardDays
+  return (
+    <div className="card span-6">
+      <div className="card-head"><div className="card-title"><Gift /> {t('ref.title')}</div><span className="tag volt">+{referral.rewardDays} days each</span></div>
+      <p className="small muted">{t('ref.body')} You have earned {earned} days so far.</p>
+      <div className="row between mt-s" style={{ gap: 8 }}>
+        <span className="num" style={{ fontSize: 24, letterSpacing: '.06em' }}>{referral.code}</span>
+        <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(msg); toast('Invite copied') }}><Copy /> {t('ref.copy')}</button>
+      </div>
+      <div className="row mt-s" style={{ gap: 8 }}>
+        <input className="input" placeholder="Friend's name" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="input" placeholder="+91 98xxx xxxxx" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <button className="btn" onClick={invite}>{t('ref.invite')}</button>
+      </div>
+      <div className="mt-s">
+        {referral.invites.slice(0, 4).map((i) => (
+          <div key={i.id} className="list-item">
+            <div className="grow"><div className="h3">{i.name}</div><div className="small faint">{fmtDate(i.date)} · {i.phone}</div></div>
+            {i.status === 'joined' ? <button className="btn ghost sm" onClick={() => { reward(i.id); toast(`${referral.rewardDays} days added`) }}>Joined · claim</button>
+              : <span className={`tag ${i.status === 'rewarded' ? 'ok' : ''}`}>{i.status}</span>}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function BranchCard({ onMove }: { onMove: () => void }) {
+  const t = useT()
+  const profile = useStore((s) => s.profile)
+  const franchise = useStore((s) => s.franchise)
+  const pending = franchise?.transfers.find((x) => x.memberId === 'me' && x.status === 'requested')
+  const last = franchise?.transfers.find((x) => x.memberId === 'me' && x.status !== 'requested')
+  const name = (id: string) => allBranches(franchise).find((b) => b.id === id)
+  const home = name(profile.branchId)
+  return (
+    <div className="card span-6">
+      <div className="card-head"><div className="card-title"><Building2 /> {t('br.branch')}</div></div>
+      <div className="h3">{home?.name}, {home?.city}</div>
+      <p className="small muted">Your membership works at your home branch. Moving city or office? Your unused days move with you.</p>
+      {pending ? (
+        <div className="note mt-s"><ArrowRightLeft /><div>Transfer to <b>{name(pending.to)?.name}</b> requested on {fmtDate(pending.requestedOn)} — waiting for that branch to accept.</div></div>
+      ) : (
+        <button className="btn mt-s" onClick={onMove}><ArrowRightLeft /> {t('br.requestTransfer')}</button>
+      )}
+      {last && !pending && <div className="small faint mt-s">Last transfer: {name(last.from)?.name} → {name(last.to)?.name} · {last.status}</div>}
+    </div>
   )
 }
 
@@ -144,6 +259,8 @@ export default function Membership() {
   const [inv, setInv] = useState<Payment | null>(null)
   const [freeze, setFreeze] = useState(false)
   const [fDays, setFDays] = useState(7)
+  const [move, setMove] = useState(false)
+  const homeBranch = useStore((s) => s.profile.branchId)
   const left = daysBetween(today(), ms.end)
   const allowance = FREEZE_DAYS[ms.planId] ?? 0
 
@@ -189,6 +306,9 @@ export default function Membership() {
           </div>
         </div>
 
+        <ReferralCard />
+        <BranchCard onMove={() => setMove(true)} />
+
         <div className="card flush span-12">
           <div className="card-head" style={{ padding: '16px 18px 0' }}><div className="card-title"><FileText /> Payment history</div></div>
           <div className="table-wrap">
@@ -201,7 +321,7 @@ export default function Membership() {
                     <td><b style={{ fontWeight: 500 }}>{PLAN_BY_ID[p.planId].name}</b></td>
                     <td className="muted">{p.method}</td>
                     <td className="faint small">{p.ref}</td>
-                    <td className="r"><b>{rupees(p.amount)}</b></td>
+                    <td className="r"><b>{rupees(p.amount)}</b>{!!p.discount && <div className="small faint">{p.coupon} −{rupees(p.discount)}</div>}</td>
                     <td className="r"><button className="btn ghost sm" onClick={() => setInv(p)}><Building2 /> GST invoice</button></td>
                   </tr>
                 ))}
@@ -212,6 +332,7 @@ export default function Membership() {
       </div>
 
       <Checkout plan={buy} onClose={() => setBuy(null)} />
+      <NewTransfer open={move} onClose={() => setMove(false)} ids={[homeBranch]} memberId="me" />
       <Invoice p={inv} onClose={() => setInv(null)} />
       <Modal open={freeze} onClose={() => setFreeze(false)} title="Freeze membership">
         <label className="field"><span className="label">Days (max {allowance})</span>

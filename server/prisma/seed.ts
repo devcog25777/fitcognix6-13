@@ -8,6 +8,7 @@
 import { PrismaClient, type Diet, type Goal, type MealSlot } from '@prisma/client'
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import { CHALLENGE_TEMPLATES } from '../src/community/engagement.controller'
 
 const prisma = new PrismaClient()
 const data = <T>(f: string): T => JSON.parse(readFileSync(join(__dirname, 'data', f), 'utf8'))
@@ -17,9 +18,15 @@ const day = (offset: number) => new Date(new Date(`${istToday()}T00:00:00.000Z`)
 const rng = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
 
 const BRANCHES = [
-  { id: 'hbl-vid', code: 'HBL', name: 'Vidyanagar', city: 'Hubballi', address: '2nd floor, Vidyanagar Main Rd, Hubballi 580021', gstin: '29AAJFF4821K1ZP', phone: '+918362000001' },
-  { id: 'hbl-gok', code: 'HBG', name: 'Gokul Road', city: 'Hubballi', address: 'Gokul Rd, near Akshay Park, Hubballi 580030', gstin: '29AAJFF4821K1ZP', phone: '+918362000002' },
-  { id: 'dwd-sap', code: 'DWD', name: 'Saptapur', city: 'Dharwad', address: 'Saptapur Main Rd, Dharwad 580001', gstin: '29AAJFF4821K1ZP', phone: '+918362000003' },
+  { id: 'hbl-vid', code: 'HBL', name: 'Vidyanagar', city: 'Hubballi', address: '2nd floor, Vidyanagar Main Rd, Hubballi 580021', gstin: '29AAJFF4821K1Z4', phone: '+918362000001', model: 'COMPANY' as const, royaltyPct: 0, priceFactor: 1, partnerName: null },
+  { id: 'hbl-gok', code: 'HBG', name: 'Gokul Road', city: 'Hubballi', address: 'Gokul Rd, near Akshay Park, Hubballi 580030', gstin: '29AAJFF4821K1Z4', phone: '+918362000002', model: 'COMPANY' as const, royaltyPct: 0, priceFactor: 0.95, partnerName: null },
+  { id: 'dwd-sap', code: 'DWD', name: 'Saptapur', city: 'Dharwad', address: 'Saptapur Main Rd, Dharwad 580001', gstin: '29ABCFS7712M1ZO', phone: '+918362000003', model: 'FRANCHISE' as const, royaltyPct: 8, priceFactor: 0.9, partnerName: 'Praveen Hubli' },
+]
+/** Phase 5: one manager per branch, front desk and housekeeping, and pay terms for every staff user (₹ → paise). */
+const MANAGERS = [
+  { phone: '+919845000031', name: 'Raghavendra Joshi', code: 'HBL' },
+  { phone: '+919845000032', name: 'Shilpa Desai', code: 'HBG' },
+  { phone: '+919845000033', name: 'Fatima Nadaf', code: 'DWD' },
 ]
 const TRAINER_PHONES: Record<string, string> = { 't-kiran': '+919845000002', 't-pooja': '+919845000012', 't-imran': '+919845000013', 't-deepa': '+919845000014', 't-santosh': '+919845000015', 't-ananya': '+919845000016' }
 const BADGES = [
@@ -44,8 +51,9 @@ type WebChallenge = { id: string; days: number; title: string; metric: string }
 async function reference() {
   for (const b of BRANCHES) {
     const existing = await prisma.branch.findUnique({ where: { code: b.code } })
-    if (existing) await prisma.branch.update({ where: { code: b.code }, data: { name: b.name, city: b.city, address: b.address, gstin: b.gstin, phone: b.phone } })
-    else await prisma.branch.create({ data: b })
+    const { id: _webId, ...row } = b
+    if (existing) await prisma.branch.update({ where: { code: b.code }, data: { name: b.name, city: b.city, address: b.address, gstin: b.gstin, phone: b.phone, model: b.model, royaltyPct: b.royaltyPct, priceFactor: b.priceFactor, partnerName: b.partnerName } })
+    else await prisma.branch.create({ data: row })
   }
   for (const f of data<WebFood[]>('foods.json')) {
     const row = { name: f.name, serving: f.serving, kcal: f.kcal, protein: f.p, carbs: f.c, fat: f.f, diet: f.diet.toUpperCase() as Diet, category: f.cat }
@@ -85,6 +93,7 @@ async function staff() {
     { phone: '+919845000020', name: 'Front Desk Vidyanagar', role: 'FRONT_DESK' as const, branchId: hbl },
   ]
   for (const u of users) await prisma.user.upsert({ where: { phone: u.phone }, create: u, update: { role: u.role, branchId: u.branchId } })
+  const trainerIdOf = async (webId: string) => (await prisma.trainerProfile.findFirst({ where: { user: { phone: TRAINER_PHONES[webId] } } }))?.id ?? null
   const byWebBranch: Record<string, string> = {}
   for (const b of BRANCHES) byWebBranch[b.id] = await branchId(b.code)
   for (const t of data<WebTrainer[]>('trainers.json')) {
@@ -93,6 +102,27 @@ async function staff() {
     const row = { branchId: byWebBranch[t.branchId], speciality: t.speciality, years: t.years, rating: t.rating }
     if (existing) await prisma.trainerProfile.update({ where: { id: existing.id }, data: row })
     else await prisma.trainerProfile.create({ data: { id: t.id, userId: user.id, ...row } })
+  }
+  // Phase 5: branch managers + pay terms for every staff user
+  for (const m of MANAGERS) {
+    await prisma.user.upsert({ where: { phone: m.phone }, create: { phone: m.phone, name: m.name, role: 'MANAGER', branchId: await branchId(m.code) }, update: { role: 'MANAGER', branchId: await branchId(m.code) } })
+  }
+  const PAY: Record<string, [string, number, number, number]> = { MANAGER: ['Branch manager', 30000, 12000, 0], ADMIN: ['Operations admin', 32000, 12000, 0], FRONT_DESK: ['Front desk', 13000, 3000, 0], TRAINER: ['Trainer', 20000, 6000, 300] }
+  const staffUsers = await prisma.user.findMany({ where: { role: { in: ['MANAGER', 'ADMIN', 'FRONT_DESK', 'TRAINER'] } } })
+  for (const u of staffUsers) {
+    const [designation, basic, allow, pt] = PAY[u.role]
+    const data = { branchId: u.branchId, designation, basicPaise: basic * 100, allowancesPaise: allow * 100, ptRatePaise: pt * 100, pfEnrolled: true, active: true }
+    await prisma.staffContract.upsert({ where: { userId: u.id }, create: { userId: u.id, startsOn: day(-400), ...data }, update: data })
+  }
+  // trainer-approved plan library (shared with every branch)
+  const DIET: Record<string, 'VEGAN' | 'VEG' | 'EGG' | 'NONVEG'> = { vegan: 'VEGAN', veg: 'VEG', egg: 'EGG', nonveg: 'NONVEG' }
+  type WebTemplate = { id: string; kind: string; title: string; summary: string; goals: string[]; level: string; diet?: string; kcal?: number; daysPerWeek?: number; content: string; tags: string[]; authorId: string; uses: number }
+  for (const t of data<WebTemplate[]>('library.json')) {
+    const row = {
+      kind: t.kind, title: t.title, summary: t.summary, goals: t.goals.map((g) => g.toUpperCase()) as never, level: t.level, diet: t.diet ? DIET[t.diet] : null,
+      kcal: t.kcal ?? null, daysPerWeek: t.daysPerWeek ?? null, content: t.content, tags: t.tags, branchId: null, authorId: await trainerIdOf(t.authorId),
+    }
+    await prisma.planTemplate.upsert({ where: { id: t.id }, create: { id: t.id, ...row, uses: t.uses }, update: row })
   }
   // weekly timetable → templates (all at Vidyanagar, as in the prototype; Gokul Road gets the Zumba/HIIT trainers' slots too)
   const trainerId = async (webId: string) => (await prisma.trainerProfile.findFirstOrThrow({ where: { user: { phone: TRAINER_PHONES[webId] } } })).id
@@ -235,13 +265,87 @@ async function demo() {
   console.log('Seeded demo studio: Rahul (+919845012345) and 40 members')
 }
 
+/** Phase 5 demo: last month's staff attendance, monthly expenses, a franchise in onboarding and a pending transfer. Created once. */
+async function phase5Demo() {
+  if (await prisma.franchiseApplication.count()) return
+  const r = rng(55)
+  const staffUsers = await prisma.user.findMany({ where: { contract: { isNot: null } }, select: { id: true, branchId: true } })
+  const today = new Date(`${istToday()}T00:00:00.000Z`)
+  const first = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1))
+  for (let d = new Date(first); d < today; d = new Date(d.getTime() + DAY)) {
+    const sunday = d.getUTCDay() === 0
+    await prisma.staffAttendance.createMany({ data: staffUsers.map((u) => { const x = r(); return { userId: u.id, branchId: u.branchId, date: d, status: sunday ? 'WEEK_OFF' as const : x < 0.05 ? 'ABSENT' as const : x < 0.09 ? 'LEAVE' as const : x < 0.12 ? 'HALF_DAY' as const : 'PRESENT' as const } }), skipDuplicates: true })
+  }
+  const COSTS: Record<string, [string, number][]> = {
+    HBL: [['Rent', 185000], ['Electricity & water', 52000], ['Equipment servicing', 21000], ['Marketing', 24000]],
+    HBG: [['Rent', 82000], ['Electricity & water', 24000], ['Equipment servicing', 9000], ['Marketing', 14000]],
+    DWD: [['Rent', 32000], ['Electricity & water', 11000], ['Equipment servicing', 4000], ['Marketing', 6000]],
+  }
+  for (const b of await prisma.branch.findMany()) {
+    for (const [category, rupees] of COSTS[b.code] ?? []) {
+      for (const k of [1, 2, 3]) await prisma.expense.create({ data: { branchId: b.id, month: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - k, 1)), category, amountPaise: rupees * 100 } })
+    }
+  }
+  await prisma.franchiseApplication.create({ data: { code: 'BGM', name: 'Tilakwadi', city: 'Belagavi', address: 'Congress Rd, Tilakwadi, Belagavi 590006', partnerName: 'Sanjana Kulkarni', partnerPhone: '+919886122410', gstin: '29AAHFK3390Q1ZJ', royaltyPct: 8, steps: { loi: istToday(), kyc: istToday(), gstin: istToday(), agreement: istToday(), fitout: istToday() } } })
+  const dwd = await prisma.branch.findUniqueOrThrow({ where: { code: 'DWD' } })
+  const mover = await prisma.memberProfile.findFirst({ where: { branchId: { not: dwd.id }, memberships: { some: { status: 'ACTIVE', endsOn: { gt: new Date(Date.now() + 20 * DAY) } } } } })
+  if (mover) await prisma.memberTransfer.create({ data: { memberId: mover.id, fromBranchId: mover.branchId, toBranchId: dwd.id, reason: 'Moved to Dharwad for work', daysLeft: 30, daysCarried: 33, feePaise: 50000 } })
+  console.log('Seeded Phase 5: staff attendance, expenses, franchise application, a pending transfer')
+}
+
+/** Phase 6 demo: dietitian, challenge templates, group activities, a success story, a message thread and broadcast history. Created once. */
+async function phase6Demo() {
+  if (await prisma.groupEvent.count()) return
+  const branchId = (code: string) => prisma.branch.findUniqueOrThrow({ where: { code } }).then((b) => b.id)
+  const hbl = await branchId('HBL')
+  const dwd = await branchId('DWD')
+  const shweta = await prisma.user.upsert({ where: { phone: '+919845000040' }, create: { phone: '+919845000040', name: 'Shweta Desai', role: 'DIETITIAN', branchId: hbl }, update: { role: 'DIETITIAN' } })
+  const rahul = await prisma.memberProfile.findFirst({ where: { user: { phone: '+919845012345' } }, include: { trainer: true } })
+  const members = await prisma.memberProfile.findMany({ where: { branchId: hbl }, take: 12, orderBy: { memberCode: 'asc' } })
+  await prisma.memberProfile.updateMany({ where: { id: { in: members.map((m) => m.id) } }, data: { dietitianId: shweta.id } })
+  for (const t of CHALLENGE_TEMPLATES) {
+    await prisma.challenge.upsert({ where: { code: t.id }, create: { code: t.id, template: t.id, title: t.title, days: t.days, metric: t.metric, startsOn: day(-7) }, update: { template: t.id } })
+  }
+  const at = (days: number, h: number, m = 0) => { const d = new Date(Date.now() + days * DAY); d.setUTCHours(h - 5, m - 30, 0, 0); return d }
+  const host = rahul?.trainer?.userId ?? shweta.id
+  const events = [
+    { kind: 'run', title: 'Sunday run club · 5 / 10 km', startsAt: at(4, 6), place: 'Unkal Lake, Hubballi (main gate)', mapQuery: 'Unkal Lake Hubballi', branchId: hbl, capacity: 40, level: 'All paces', notes: 'Two groups: 5 km easy and 10 km steady.' },
+    { kind: 'yoga', title: 'Sunrise yoga by the lake', startsAt: at(3, 6, 30), place: 'Unkal Lake garden, Hubballi', mapQuery: 'Unkal Lake garden Hubballi', branchId: hbl, capacity: 25, level: 'Beginner friendly', notes: 'Bring a mat and a towel.' },
+    { kind: 'trek', title: 'Kalghatgi forest trek', startsAt: at(11, 5, 30), place: 'Kalghatgi (bus from FitCognix Vidyanagar)', mapQuery: 'Kalghatgi Karnataka', branchId: hbl, capacity: 20, level: 'Moderate · 9 km', notes: 'Shared bus leaves the studio at 5:30.' },
+    { kind: 'cycle', title: 'Dharwad university loop ride', startsAt: at(10, 6, 15), place: 'Karnatak University gate, Dharwad', mapQuery: 'Karnatak University Dharwad', branchId: dwd, capacity: 18, level: '20 km · easy', notes: 'Helmets compulsory.' },
+  ]
+  for (const e of events) {
+    const row = await prisma.groupEvent.create({ data: { ...e, hostId: host } })
+    const going = members.slice(0, Math.min(members.length, Math.floor(e.capacity / 3)))
+    await prisma.eventRsvp.createMany({ data: going.map((m) => ({ eventId: row.id, memberId: m.id, status: 'GOING' as const })), skipDuplicates: true })
+  }
+  if (members[1]) {
+    await prisma.successStory.create({ data: { memberId: members[1].id, branchId: hbl, displayName: 'Akshata B.', goal: 'FAT_LOSS', weeks: 16, beforeKg: 74, afterKg: 63.5, quote: 'I stopped crash dieting. Jolada rotti, dal and three strength days a week — that’s it.', consentQuote: true, consentPhotos: false, consentAt: new Date(), status: 'APPROVED', reviewedAt: new Date() } })
+  }
+  if (rahul?.trainer) {
+    const th = await prisma.messageThread.create({ data: { memberId: rahul.id, staffUserId: rahul.trainer.userId, memberUnread: 1 } })
+    await prisma.message.createMany({ data: [
+      { threadId: th.id, fromMember: true, senderUserId: rahul.userId, body: 'Left knee felt a bit off on the last set of squats yesterday. Not pain, just a pinch.', readAt: new Date() },
+      { threadId: th.id, fromMember: false, senderUserId: rahul.trainer.userId, body: 'Keep squats at RPE 7 this week and add box squats to depth. If it turns into pain, stop and we’ll check it on Thursday.' },
+    ] })
+    await prisma.memberProfile.update({ where: { id: rahul.id }, data: { dietitianId: shweta.id } })
+  }
+  const owner = await prisma.user.findUniqueOrThrow({ where: { phone: '+919845000001' } })
+  await prisma.broadcast.create({ data: { branchId: null, segment: 'all', channels: ['PUSH', 'WHATSAPP', 'IN_APP'], title: 'Diwali timings', body: 'Open 6–10 am only on Diwali day.', status: 'SENT', sentAt: new Date(Date.now() - 30 * DAY), audience: 40, delivered: { PUSH: 31, WHATSAPP: 33, IN_APP: 40, skipped: 0 }, createdById: owner.id } })
+  console.log('Seeded Phase 6: dietitian Shweta (+919845000040), challenge templates, group activities, a story, a message thread, broadcast history')
+}
+
 async function main() {
   await reference()
   await staff()
   const n = await generateSessions(14)
   console.log(`Reference data ready; ${n} class sessions generated`)
-  if (process.env.SEED_DEMO !== 'false') await demo()
-  console.log('Logins (OTP, dev code echoed when OTP_DEV_ECHO=true): owner +919845000001 · admin +919845000003 · front desk +919845000020 · trainer Kiran +919845000002 · member Rahul +919845012345')
+  if (process.env.SEED_DEMO !== 'false') {
+    await demo()
+    await phase5Demo()
+    await phase6Demo()
+  }
+  console.log('Logins (OTP, dev code echoed when OTP_DEV_ECHO=true): owner +919845000001 · admin +919845000003 · managers +919845000031/32/33 · front desk +919845000020 · trainer Kiran +919845000002 · dietitian +919845000040 · member Rahul +919845012345')
 }
 
 main()

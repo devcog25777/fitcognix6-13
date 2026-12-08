@@ -64,7 +64,8 @@ class SettingsScreen extends ConsumerWidget {
                 CardTitle(l.setRole, icon: Icons.switch_account_outlined),
                 Seg<AppRole>(
                   value: s.role,
-                  options: [(AppRole.member, l.roleMember), (AppRole.trainer, l.roleTrainer), (AppRole.admin, l.roleAdmin)],
+                  scroll: true,
+                  options: [(AppRole.member, l.roleMember), (AppRole.trainer, l.roleTrainer), (AppRole.manager, l.roleManager), (AppRole.admin, l.roleAdmin)],
                   onChanged: c.setRole,
                 ),
                 const Gap(16),
@@ -84,17 +85,44 @@ class SettingsScreen extends ConsumerWidget {
               const Gap(10),
               OutlinedButton.icon(
                 onPressed: () async {
-                  final steps = await HealthService().todaySteps();
-                  if (!context.mounted) return;
-                  if (steps == null) {
-                    toast(context, 'Health data not available on this device.');
-                  } else {
-                    c.setSteps(todayIso(), steps);
-                    toast(context, '${fmtNum(steps)} ${l.commonSteps.toLowerCase()} · ${l.commonToday}');
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Share health data?'),
+                      content: const Text(
+                          'FitCognix will read steps, sleep, resting heart rate and active energy from the last 14 days. '
+                          'They are used only for your readiness score and progress report, your trainer sees the same numbers, '
+                          'and you can withdraw consent and delete them any time. These are fitness signals, not medical readings.'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+                        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('I agree')),
+                      ],
+                    ),
+                  );
+                  if (ok != true || !context.mounted) return;
+                  try {
+                    final n = await c.syncDevice();
+                    if (!context.mounted) return;
+                    if (n == null) {
+                      toast(context, 'Health data not available on this device.');
+                    } else {
+                      final steps = c.s.steps[todayIso()];
+                      toast(context, steps != null ? '$n days synced · ${fmtNum(steps)} ${l.commonSteps.toLowerCase()} ${l.commonToday.toLowerCase()}' : '$n days synced');
+                    }
+                  } catch (e) {
+                    if (context.mounted) toast(context, 'Sync failed: $e');
                   }
                 },
                 icon: const Icon(Icons.favorite_border),
-                label: const Text('Google Fit / Apple Health'),
+                label: Text(HealthService.source == 'apple_health' ? 'Sync Apple Health' : 'Sync Health Connect'),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  await c.withdrawHealthConsent();
+                  if (context.mounted) toast(context, 'Consent withdrawn. Synced device data was deleted.');
+                },
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: const Text('Withdraw consent & delete device data'),
               ),
               const Gap(12),
               Row(children: [

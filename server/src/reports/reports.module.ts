@@ -7,6 +7,7 @@ import { PrismaService } from '../common/prisma.service'
 import { AuditService } from '../common/audit.service'
 import { branchScope, CurrentUser, inBranchScope, Permit, type AuthUser } from '../common/auth.decorators'
 import { DAY, dateOnly, istToday, isoDay, toCsv } from '../common/util'
+import { pdfDocument, tableFromRows } from '../common/pdf'
 
 export class ExpenseDto {
   @IsString() branchId: string
@@ -229,12 +230,18 @@ export class ReportsController {
     return row
   }
 
-  /** Download a report: kind = members | payments | attendance | expiring | inactive | trainers | revenue; format = csv | xlsx. Audited. */
-  @Permit('reports.export') @ApiProduces('text/csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') @Get('export/:kind')
+  /** Download a report: kind = members | payments | attendance | expiring | inactive | trainers | revenue; format = csv | xlsx | pdf. Audited. */
+  @Permit('reports.export') @ApiProduces('text/csv', 'application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') @Get('export/:kind')
   async export(@CurrentUser() u: AuthUser, @Param('kind') kind: string, @Res() res: Response, @Query('format') format = 'csv', @Query('branch') branch?: string) {
     const rows = await this.svc.dataset(kind, branchScope(u, branch))
     await this.audit.record(u, 'report.export', 'Report', kind, { format, rows: rows.length, branch: branch ?? 'scope' })
     const name = `fitcognix-${kind}-${istToday()}`
+    if (format === 'pdf') {
+      res.setHeader('Content-Type', 'application/pdf')
+      res.setHeader('Content-Disposition', `attachment; filename="${name}.pdf"`)
+      res.send(pdfDocument({ title: `${kind[0].toUpperCase()}${kind.slice(1)} report`, subtitle: `Generated ${istToday()} - ${rows.length} rows`, meta: [`Branch: ${branch ?? (u.role === 'OWNER' ? 'all' : 'your branch')}`], tables: [tableFromRows(rows)] }))
+      return
+    }
     if (format === 'xlsx') {
       const wb = new ExcelJS.Workbook()
       wb.creator = 'FitCognix'

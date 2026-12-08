@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Rich } from '../components/Rich'
 import { Bar as RBar, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Camera, ChevronLeft, ChevronRight, ClipboardCheck, Droplet, Loader2, Plus, Search, ShoppingBasket, Trash2, Wand2 } from 'lucide-react'
+import { Camera, ChevronLeft, ChevronRight, ClipboardCheck, Droplet, Loader2, Plus, Salad, Search, ShieldAlert, ShoppingBasket, Trash2, Wand2 } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { DIETITIAN_BY_ID } from '../data/community'
+import { aiDietAllowed, dietPlanVisible } from '../lib/community'
 import { useStore, update, getState } from '../lib/store'
 import { useT, type TKey } from '../lib/i18n'
 import { Bar, ChartTip, Modal, PageHead, Ring, Seg, toast } from '../components/ui'
@@ -10,7 +13,7 @@ import { totals } from '../lib/derived'
 import { addDays, compressImage, fmtDate, iso, today, uid } from '../lib/util'
 import type { MealSlot } from '../lib/types'
 import { buildWeekPlan, groceryList } from '../lib/mealplan'
-import { ask, dietPlanPrompt } from '../ai/coach'
+import { aiConsented, ask, dietPlanPrompt } from '../ai/coach'
 import { AllProvidersFailed } from '../ai/router'
 
 type Tab = 'log' | 'foods' | 'plan'
@@ -20,7 +23,8 @@ const SLOTS: { id: MealSlot; label: string }[] = [
 const DIET_MARK: Record<Diet, string> = { vegan: 'var(--ok)', veg: 'var(--ok)', egg: 'var(--warn)', nonveg: 'var(--danger)' }
 
 export default function Nutrition() {
-  const [tab, setTab] = useState<Tab>('log')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(['log', 'foods', 'plan'].includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'log')
   return (
     <div>
       <PageHead eyebrow="Food & water" title="Nutrition">
@@ -291,6 +295,7 @@ function FoodDB() {
 }
 
 function WeekPlan() {
+  const t = useT()
   const profile = useStore((s) => s.profile)
   const plans = useStore((s) => s.aiPlans)
   const [diet, setDiet] = useState<Diet>(profile.diet)
@@ -299,9 +304,13 @@ function WeekPlan() {
   const [day, setDay] = useState(0)
   const [busy, setBusy] = useState(false)
   const [budget, setBudget] = useState('₹250')
-  const myDiet = plans.filter((p) => p.memberId === 'me' && p.kind === 'diet').slice(-1)[0]
+  const myDiet = plans.filter((p) => p.memberId === 'me' && p.kind === 'diet' && dietPlanVisible(profile, p)).slice(-1)[0]
+  const dietitianPlan = useStore((s) => (s.dietPlans ?? []).find((p) => p.memberId === 'me' && p.active))
+  const aiOk = aiDietAllowed(profile)
+  const aiOn = useStore((s) => aiConsented(s))
 
   const generate = async () => {
+    if (!aiOk || !aiOn) return
     setBusy(true)
     try {
       const dietLabel = diet === 'nonveg' ? 'non-veg' : diet === 'egg' ? 'eggetarian' : diet === 'vegan' ? 'vegan' : 'vegetarian'
@@ -310,6 +319,8 @@ function WeekPlan() {
         s.aiPlans.push({ id: uid('ap'), kind: 'diet', memberId: 'me', title: `Diet plan · ${profile.targetKcal} kcal · ${dietLabel}`, content: r.text, createdAt: today(), provider: `${r.provider} · ${r.model}`, review: 'pending' })
       })
       toast('Plan drafted · sent to your trainer for review')
+    } catch (e) {
+      toast((e as Error).message)
     } finally {
       setBusy(false)
     }
@@ -348,14 +359,25 @@ function WeekPlan() {
           </div>
         </div>
 
+        {dietitianPlan && (
+          <div className="card" style={{ borderColor: 'var(--accent)' }}>
+            <div className="card-head"><div className="card-title"><Salad /> {t('diet.dietitianPlan')}</div><span className="tag ok"><ClipboardCheck size={12} /> {DIETITIAN_BY_ID[dietitianPlan.dietitianId]?.name ?? 'Dietitian'}</span></div>
+            <div className="row between small faint"><span>{dietitianPlan.title}</span><span>{dietitianPlan.kcal} kcal · {dietitianPlan.protein} g protein · {fmtDate(dietitianPlan.createdAt)}</span></div>
+            <div style={{ margin: '10px 0 0', lineHeight: 1.55 }}><Rich text={dietitianPlan.content} /></div>
+            <div className="row between mt wrap"><span className="small faint">Written for you by a registered dietitian. Questions? Message her.</span><Link to="/messages" className="btn sm">Message dietitian</Link></div>
+          </div>
+        )}
+
         <div className="card">
           <div className="card-head"><div className="card-title"><Wand2 /> Coach-written plan</div>
             {myDiet && <span className={`tag ${myDiet.review === 'approved' ? 'ok' : 'warn'}`}>Reviewed by trainer: {myDiet.review === 'approved' ? 'approved' : 'pending'}</span>}
           </div>
           <div className="row wrap">
             <label className="field" style={{ width: 140 }}><span className="label">Daily budget</span><input className="input" value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
-            <button className="btn primary" style={{ alignSelf: 'flex-end' }} disabled={busy} onClick={generate}>{busy ? <><Loader2 className="spin" /> Writing…</> : 'Draft a plan with the AI coach'}</button>
+            <button className="btn primary" style={{ alignSelf: 'flex-end' }} disabled={busy || !aiOk || !aiOn} onClick={generate}>{busy ? <><Loader2 className="spin" /> Writing…</> : 'Draft a plan with the AI coach'}</button>
           </div>
+          {!aiOk && <div className="note warn mt"><ShieldAlert /><div>{t('onb.minorNote')}</div></div>}
+          {aiOk && !aiOn && <div className="note warn mt"><ShieldAlert /><div>{t('priv.aiOff')}</div></div>}
           {myDiet ? (
             <div className="mt">
               <div className="row between small faint"><span>{myDiet.title}</span><span>{myDiet.provider} · {fmtDate(myDiet.createdAt)}</span></div>

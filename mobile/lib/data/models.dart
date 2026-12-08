@@ -292,8 +292,13 @@ class ClassSession {
     required this.room,
     this.trainerName,
     this.startsAt,
+    this.mode = 'studio',
   });
   final String id, type, title, trainerId, time, room;
+
+  /// studio | online | hybrid — online/hybrid classes have a live video room (Phase 4).
+  final String mode;
+  bool get isLive => mode == 'online' || mode == 'hybrid';
   final int weekday, minutes, capacity;
   final List<String> booked, waitlist;
   final String? trainerName;
@@ -308,6 +313,7 @@ class ClassSession {
         'id': id, 'type': type, 'title': title, 'trainerId': trainerId, 'weekday': weekday, 'time': time, 'minutes': minutes,
         'capacity': capacity, 'booked': booked, 'waitlist': waitlist, 'room': room,
         if (trainerName != null) 'trainerName': trainerName, if (startsAt != null) 'startsAt': startsAt!.toIso8601String(),
+        'mode': mode,
       };
   factory ClassSession.fromJson(Json j) => ClassSession(
         id: '${j['id']}',
@@ -323,6 +329,7 @@ class ClassSession {
         room: j['room'] as String? ?? '',
         trainerName: j['trainerName'] as String?,
         startsAt: j['startsAt'] == null ? null : DateTime.tryParse('${j['startsAt']}'),
+        mode: j['mode'] as String? ?? 'studio',
       );
 }
 

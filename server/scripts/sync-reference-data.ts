@@ -9,6 +9,7 @@ import { FOODS } from '../../web/src/data/foods'
 import { EXERCISES } from '../../web/src/data/exercises'
 import { PROGRAMMES } from '../../web/src/data/programmes'
 import { PLANS, TRAINERS, BRANCHES, createSeed } from '../../web/src/data/seed'
+import { LIBRARY } from '../../web/src/data/library'
 
 const out = join(process.cwd(), 'prisma', 'data')
 mkdirSync(out, { recursive: true })
@@ -22,5 +23,6 @@ w('trainers.json', TRAINERS)
 w('branches.json', BRANCHES)
 const seed = createSeed()
 w('timetable.json', seed.classes.map(({ booked, waitlist, ...c }) => c))
+w('library.json', LIBRARY.map(({ uses, active, source, createdAt, ...t }) => ({ ...t, uses })))
 w('challenges.json', seed.challenges.map(({ joinedOn, doneDays, lastCheck, ...c }) => c))
 console.log(`foods ${FOODS.length}, exercises ${EXERCISES.length}, programmes ${PROGRAMMES.length}, plans ${PLANS.length}, classes ${seed.classes.length}`)

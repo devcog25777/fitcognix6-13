@@ -244,5 +244,17 @@
   "ovReps": "वही वज़न, हर सेट में {reps} रेप्स का लक्ष्य ({kg} kg)।",
   "ovRepeat": "{kg} kg × {reps} दोहराएँ और हर रेप पक्का करें।",
   "ovDeload": "लगातार दो कठिन सेशन। {kg} kg × {reps} पर आएँ और फिर से बढ़ाएँ।",
-  "ovBodyweight": "इस बार हर सेट में {reps} रेप्स का लक्ष्य रखें।"
+  "ovBodyweight": "इस बार हर सेट में {reps} रेप्स का लक्ष्य रखें।",
+  "roleManager": "मैनेजर",
+  "navBranches": "शाखाएँ",
+  "brAll": "सभी शाखाएँ",
+  "brScopeNote": "आप केवल अपनी शाखा देखते हैं।",
+  "brNetRevenue": "शुद्ध राजस्व",
+  "brMargin": "मार्जिन",
+  "brActive": "सक्रिय सदस्य",
+  "brStaffToday": "आज उपस्थित स्टाफ",
+  "brPendingTransfers": "लंबित ट्रांसफर",
+  "brFranchise": "फ्रैंचाइज़ी",
+  "brCompany": "कंपनी-स्वामित्व",
+  "brLastMonth": "पिछला महीना"
 }

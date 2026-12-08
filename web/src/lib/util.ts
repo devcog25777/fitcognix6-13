@@ -32,7 +32,7 @@ export function rng(seed: number) {
 }
 
 const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })
-export const rupees = (n: number) => `₹${inr.format(Math.round(n))}`
+export const rupees = (n: number) => `${n < -0.5 ? '−' : ''}₹${inr.format(Math.abs(Math.round(n)))}`
 export const compactINR = (n: number) => {
   if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`
   if (n >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`
@@ -96,4 +96,41 @@ export async function compressImage(file: File, max = 720): Promise<string> {
   c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
   URL.revokeObjectURL(url)
   return c.toDataURL('image/jpeg', 0.78)
+}
+
+/** Excel-readable workbook (HTML table, .xls) — opens in Excel, LibreOffice and Google Sheets. */
+export function downloadExcel(filename: string, rows: Record<string, unknown>[], sheet = 'FitCognix') {
+  if (!rows.length) return
+  const esc = (v: unknown) => String(v ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
+  const head = Object.keys(rows[0]).map((k) => `<th>${esc(k)}</th>`).join('')
+  const body = rows.map((r) => `<tr>${Object.values(r).map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')
+  downloadText(filename, `<html><head><meta charset="utf-8"><meta name="sheet" content="${esc(sheet)}"></head><body><table><tr>${head}</tr>${body}</table></body></html>`, 'application/vnd.ms-excel')
+}
+
+/**
+ * Opens a clean, print-ready report in a new window and the browser's print dialog,
+ * where "Save as PDF" produces the PDF. Used for GST invoices, payslips and admin reports.
+ */
+export function printDocument(title: string, html: string) {
+  const w = window.open('', '_blank', 'width=900,height=1000')
+  if (!w) return false
+  w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title.replace(/</g, '&lt;')}</title>
+<style>body{font:13px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:#111;max-width:860px;margin:28px auto;padding:0 20px}h1{font-size:22px;margin:0 0 2px}h2{font-size:15px;margin:22px 0 6px}
+table{width:100%;border-collapse:collapse;margin-top:10px}td,th{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#555}
+.r{text-align:right}.muted{color:#666}.tot td{font-weight:700;border-top:2px solid #111}.row{display:flex;justify-content:space-between;gap:24px}.brand{font-weight:800;letter-spacing:.02em;font-size:18px}
+@media print{.noprint{display:none}body{margin:0}}</style></head><body>${html}
+<p class="muted noprint" style="margin-top:24px"><button onclick="print()">Print / Save as PDF</button></p></body></html>`)
+  w.document.close()
+  setTimeout(() => { try { w.focus(); w.print() } catch { /* user can press the button */ } }, 250)
+  return true
+}
+
+export const escHtml = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+
+/** A titled table as print-ready HTML (for printDocument). */
+export function reportHtml(title: string, subtitle: string, rows: Record<string, unknown>[], numeric: string[] = []) {
+  const cols = rows.length ? Object.keys(rows[0]) : []
+  return `<div class="row"><div><div class="brand">FitCognix</div><h1>${escHtml(title)}</h1><div class="muted">${escHtml(subtitle)}</div></div><div class="muted r">Generated ${new Date().toLocaleString('en-IN')}</div></div>
+<table><thead><tr>${cols.map((c) => `<th class="${numeric.includes(c) ? 'r' : ''}">${escHtml(c)}</th>`).join('')}</tr></thead><tbody>
+${rows.map((r) => `<tr>${cols.map((c) => `<td class="${numeric.includes(c) ? 'r' : ''}">${escHtml(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`
 }

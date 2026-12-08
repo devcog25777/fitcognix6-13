@@ -11,7 +11,7 @@ import { branchScope, CurrentUser, inBranchScope, Permit, Public, requireMember,
 import { DAY, isMinor } from '../common/util'
 import { NotificationsService } from '../notifications/notifications.module'
 import { couponDiscount, createOrder, fyLabel, gstSplit, razorpayConfigured, refundPayment, verifyCheckoutSignature, verifyWebhookSignature } from './razorpay'
-import { invoiceHtml } from './invoice'
+import { invoiceHtml, invoicePdf } from './invoice'
 
 export class QuoteDto {
   @IsString() planId: string
@@ -330,6 +330,15 @@ export class PaymentsController {
   @ApiBearerAuth() @ApiProduces('text/html') @Get('payments/:id/invoice.html')
   async invoiceHtml(@CurrentUser() u: AuthUser, @Param('id') id: string, @Res() res: Response) {
     res.type('html').send(invoiceHtml(await this.payments.invoice(id, u)))
+  }
+
+  /** GST invoice as a PDF download. */
+  @ApiBearerAuth() @ApiProduces('application/pdf') @Get('payments/:id/invoice.pdf')
+  async invoicePdf(@CurrentUser() u: AuthUser, @Param('id') id: string, @Res() res: Response) {
+    const inv = await this.payments.invoice(id, u)
+    res.setHeader('Content-Type', 'application/pdf')
+    res.setHeader('Content-Disposition', `attachment; filename="${(inv.invoiceNo ?? 'invoice').replace(/[^\w-]+/g, '-')}.pdf"`)
+    res.send(invoicePdf(inv))
   }
 
   // --- memberships ---

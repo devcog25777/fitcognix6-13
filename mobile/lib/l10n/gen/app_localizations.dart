@@ -1566,6 +1566,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Aim for {reps} reps a set this time.'**
   String ovBodyweight(int reps);
+
+  /// No description provided for @roleManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get roleManager;
+
+  /// No description provided for @navBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Branches'**
+  String get navBranches;
+
+  /// No description provided for @brAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All branches'**
+  String get brAll;
+
+  /// No description provided for @brScopeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You see only your own branch.'**
+  String get brScopeNote;
+
+  /// No description provided for @brNetRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Net revenue'**
+  String get brNetRevenue;
+
+  /// No description provided for @brMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin'**
+  String get brMargin;
+
+  /// No description provided for @brActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active members'**
+  String get brActive;
+
+  /// No description provided for @brStaffToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff present today'**
+  String get brStaffToday;
+
+  /// No description provided for @brPendingTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending transfers'**
+  String get brPendingTransfers;
+
+  /// No description provided for @brFranchise.
+  ///
+  /// In en, this message translates to:
+  /// **'Franchise'**
+  String get brFranchise;
+
+  /// No description provided for @brCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company-owned'**
+  String get brCompany;
+
+  /// No description provided for @brLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get brLastMonth;
 }
 
 class _AppLocalizationsDelegate

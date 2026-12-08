@@ -69,6 +69,16 @@ class FitCognixApi {
 
   List<Json> _list(dynamic d) => (d as List).cast<Json>();
 
+  // ---- wearables (Phase 3) -----------------------------------------------
+  Future<Json> consent(String kind, bool granted) => _call(() => dio.post('members/me/consents', data: {'kind': kind, 'granted': granted}));
+  Future<Json> syncWearables(String source, List<Json> days) => _call(() => dio.post('wearables/sync', data: {'source': source, 'days': days}));
+  Future<List<Json>> wearables({int days = 30}) => _call(() => dio.get('wearables', queryParameters: {'days': days}), _list);
+  Future<Json> eraseWearables() => _call(() => dio.delete('wearables'));
+
+  // ---- form check (Phase 4) ----------------------------------------------
+  Future<Json> saveFormSession(Json summary) => _call(() => dio.post('form-sessions', data: summary));
+  Future<List<Json>> formSessions({String? memberId}) => _call(() => dio.get('form-sessions', queryParameters: {'memberId': ?memberId}), _list);
+
   // ---- auth --------------------------------------------------------------
   /// Returns the dev code when the server runs with OTP_DEV_ECHO=true.
   Future<String?> requestOtp(String phone) =>
@@ -104,6 +114,9 @@ class FitCognixApi {
 
   // ---- catalogue ---------------------------------------------------------
   Future<List<Json>> branches() => _call(() => dio.get('branches'), _list);
+  /// Phase 5: cross-branch KPIs for last month. The server scopes it: owner → every branch, manager → their own.
+  Future<List<Json>> branchAnalytics({String? branch}) =>
+      _call(() => dio.get('analytics/branches', queryParameters: {'branch': ?branch}), (d) => _list((d as Json)['branches']));
   Future<List<Json>> foods({String? diet, String? q}) => _call(() => dio.get('foods', queryParameters: {'diet': ?diet, 'q': ?q}), _list);
   Future<List<Json>> exercises() => _call(() => dio.get('exercises'), _list);
   Future<List<Json>> programmes() => _call(() => dio.get('programmes'), _list);
@@ -160,6 +173,10 @@ class FitCognixApi {
   /// Returns the booking; `status` is BOOKED or WAITLISTED.
   Future<Json> book(String sessionId) => _call(() => dio.post('classes/$sessionId/book'));
   Future<Json> cancelBooking(String sessionId) => _call(() => dio.delete('classes/$sessionId/book'));
+
+  /// Live video link for a booked online/hybrid class: `url`, `room`, `domain`, `role`, `opensAt`, `closesAt`.
+  /// 403 when not booked, 400 outside the window (opens 15 min before start).
+  Future<Json> liveClass(String sessionId) => _call(() => dio.get('classes/$sessionId/live'));
 
   // ---- payments ----------------------------------------------------------
   /// `{orderId, amount (paise), currency, keyId, stub}`.

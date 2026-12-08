@@ -7,7 +7,7 @@ import { PrismaService } from '../common/prisma.service'
 import { AuditService } from '../common/audit.service'
 import { branchScope, CurrentUser, Permit, type AuthUser } from '../common/auth.decorators'
 import { DAY, istToday, dateOnly } from '../common/util'
-import { ConsoleChannel, FcmChannel, WhatsAppChannel, type Channel } from './channels'
+import { ConsoleChannel, FcmChannel, InAppChannel, WhatsAppChannel, type Channel } from './channels'
 
 export class DeviceDto {
   @IsString() @Length(10, 4096) token: string
@@ -29,18 +29,23 @@ export interface NotifyInput {
   data?: Record<string, string>
   /** Same key never sends twice per channel (used by scheduled jobs). */
   dedupeKey?: string
+  /** Phase 6: only these channels (still subject to NOTIFY_CHANNELS and opt-ins). */
+  channels?: NotifyChannel[]
+  /** Phase 6: promotional — skipped unless the member's latest MARKETING consent is granted. */
+  promo?: boolean
+  broadcastId?: string
 }
 
 @Injectable()
 export class NotificationsService {
   private readonly log = new Logger('Notify')
-  private readonly all: Channel[] = [new FcmChannel(), new WhatsAppChannel(), new ConsoleChannel((s) => this.log.log(s))]
+  private readonly all: Channel[] = [new FcmChannel(), new WhatsAppChannel(), new ConsoleChannel((s) => this.log.log(s)), new InAppChannel()]
   constructor(private readonly prisma: PrismaService) {}
 
   /** Channels switched on in NOTIFY_CHANNELS and configured with credentials. */
   enabled(): Channel[] {
     const want = (process.env.NOTIFY_CHANNELS ?? 'console').split(',').map((s) => s.trim().toUpperCase().replace(/^FCM$/, 'PUSH'))
-    return this.all.filter((c) => want.includes(c.id) && c.configured())
+    return this.all.filter((c) => (c.id === 'IN_APP' || want.includes(c.id)) && c.configured())
   }
 
   status() {
@@ -48,11 +53,13 @@ export class NotificationsService {
   }
 
   async notify(userId: string, n: NotifyInput) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, include: { devices: true, consents: { where: { kind: 'WHATSAPP' }, orderBy: { createdAt: 'desc' }, take: 1 } } })
-    if (!user) return []
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, include: { devices: true, consents: { where: { kind: { in: ['WHATSAPP', 'MARKETING'] } }, orderBy: { createdAt: 'desc' } } } })
+    if (!user || user.deletedAt) return []
+    const latest = (k: string) => user.consents?.find((c) => c.kind === k)?.granted
+    if (n.promo && latest('MARKETING') !== true) return [{ channel: 'ALL', status: 'SKIPPED', error: 'no marketing consent' }]
     const results: { channel: string; status: string; error?: string }[] = []
-    for (const ch of this.enabled()) {
-      if (ch.id === 'WHATSAPP' && user.consents[0]?.granted !== true) {
+    for (const ch of this.enabled().filter((c) => !n.channels || n.channels.includes(c.id as NotifyChannel) || (c.id === 'CONSOLE' && n.channels.length > 0))) {
+      if (ch.id === 'WHATSAPP' && latest('WHATSAPP') !== true) {
         results.push({ channel: ch.id, status: 'SKIPPED', error: 'no WhatsApp opt-in' })
         continue
       }
@@ -60,7 +67,7 @@ export class NotificationsService {
       let row
       try {
         row = await this.prisma.notification.create({
-          data: { userId, channel: ch.id as NotifyChannel, template: n.template, title: n.title, body: n.body, data: (n.data ?? {}) as Prisma.InputJsonValue, dedupeKey },
+          data: { userId, channel: ch.id as NotifyChannel, template: n.template, title: n.title, body: n.body, data: (n.data ?? {}) as Prisma.InputJsonValue, dedupeKey, broadcastId: n.broadcastId },
         })
       } catch {
         results.push({ channel: ch.id, status: 'DUPLICATE' })
@@ -120,9 +127,21 @@ export class NotificationsService {
 export class NotificationsController {
   constructor(private readonly prisma: PrismaService, private readonly svc: NotificationsService, private readonly audit: AuditService) {}
 
+  /** The member inbox (in-app rows). `?all=true` lists every delivery attempt across channels. */
   @Get()
-  mine(@CurrentUser() u: AuthUser, @Query('limit') limit = '50') {
-    return this.prisma.notification.findMany({ where: { userId: u.sub }, orderBy: { createdAt: 'desc' }, take: Math.min(200, Number(limit) || 50) })
+  mine(@CurrentUser() u: AuthUser, @Query('limit') limit = '50', @Query('all') all?: string) {
+    return this.prisma.notification.findMany({ where: { userId: u.sub, ...(all === 'true' ? {} : { channel: 'IN_APP' }) }, orderBy: { createdAt: 'desc' }, take: Math.min(200, Number(limit) || 50) })
+  }
+
+  /** Bell badge. */
+  @Get('unread-count')
+  async unread(@CurrentUser() u: AuthUser) {
+    return { unread: await this.prisma.notification.count({ where: { userId: u.sub, channel: 'IN_APP', readAt: null } }) }
+  }
+
+  @Post('read-all')
+  readAll(@CurrentUser() u: AuthUser) {
+    return this.prisma.notification.updateMany({ where: { userId: u.sub, channel: 'IN_APP', readAt: null }, data: { readAt: new Date() } })
   }
 
   @Patch(':id/read')

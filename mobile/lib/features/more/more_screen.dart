@@ -25,6 +25,7 @@ class MoreScreen extends ConsumerWidget {
       (Icons.auto_awesome, l.navCoach, '/coach', 'Chat · voice · plans'),
       (Icons.emoji_events_outlined, l.navCommunity, '/community', 'Challenges, leaderboard'),
       (Icons.accessibility_new, l.navFormcheck, '/form-check', 'Squat & push-up reps'),
+      if (s.role == AppRole.manager || s.role == AppRole.admin || s.role == AppRole.owner) (Icons.storefront_outlined, l.navBranches, '/branches', s.role == AppRole.manager ? 'Your branch at a glance' : 'Switch · P&L · staff'),
       (Icons.tune, l.navSettings, '/settings', 'Language, theme, data'),
     ];
     return FcPage(

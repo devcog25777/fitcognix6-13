@@ -6,6 +6,7 @@ import { createSign } from 'crypto'
  *             (or FCM_SERVICE_ACCOUNT_JSON with the whole service-account file)
  *   whatsapp  WhatsApp Business Cloud API — WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID; approved templates
  *   console   logs only (development)
+ *   in-app    the member's inbox in the app — always on (Phase 6)
  */
 export interface Outgoing {
   to: { phone?: string | null; email?: string | null; tokens: string[]; lang: string; name: string }
@@ -17,7 +18,7 @@ export interface Outgoing {
   data?: Record<string, string>
 }
 export interface SendResult { ok: boolean; skipped?: string; provider: string; error?: string }
-export interface Channel { id: 'PUSH' | 'WHATSAPP' | 'CONSOLE'; configured(): boolean; send(m: Outgoing): Promise<SendResult> }
+export interface Channel { id: 'PUSH' | 'WHATSAPP' | 'CONSOLE' | 'IN_APP'; configured(): boolean; send(m: Outgoing): Promise<SendResult> }
 
 const env = (k: string) => process.env[k]?.trim() || undefined
 
@@ -29,6 +30,13 @@ export class ConsoleChannel implements Channel {
     this.log(`[${m.template}] → ${m.to.name}: ${m.title} — ${m.body}`)
     return { ok: true, provider: 'console' }
   }
+}
+
+/** Phase 6: the member inbox. The Notification row itself is the delivery, so this always succeeds. */
+export class InAppChannel implements Channel {
+  readonly id = 'IN_APP' as const
+  configured() { return true }
+  async send(): Promise<SendResult> { return { ok: true, provider: 'in-app' } }
 }
 
 function fcmCreds() {

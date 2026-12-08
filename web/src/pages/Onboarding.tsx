@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { guardianValid } from '../lib/community'
+import { createConsents } from '../data/community'
 import { Activity, ArrowLeft, ArrowRight, Dumbbell, Flame, HeartPulse, Scale, ShieldAlert, Check, TrendingUp } from 'lucide-react'
 import { useStore, update } from '../lib/store'
 import { LANG_LABEL, useT, type TKey } from '../lib/i18n'
@@ -36,7 +38,10 @@ export default function Onboarding() {
   const [f, setF] = useState({
     name: existing.onboarded ? '' : existing.name, phone: '', age: 28, gender: 'female' as Gender, heightCm: 162, weightKg: 64,
     diet: 'veg' as Diet, level: 'beginner' as Level, goal: 'general' as Goal, parq: {} as Record<string, boolean>,
+    guardianName: '', guardianPhone: '', guardianConsent: false,
   })
+  const minor = f.age < 18
+  const guardianOk = guardianValid(f.age, { name: f.guardianName, phone: f.guardianPhone, consent: f.guardianConsent })
   const flagged = Object.values(f.parq).some(Boolean)
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }))
 
@@ -49,6 +54,7 @@ export default function Onboarding() {
         ...s.profile,
         name: f.name.trim() || 'Member', phone: f.phone, age: f.age, gender: f.gender, heightCm: f.heightCm, weightKg: f.weightKg,
         diet: f.diet, level: f.level, goal: f.goal, parq: f.parq, doctorFlag: flagged, onboarded: true,
+        minor, guardian: minor ? { name: f.guardianName.trim(), phone: f.guardianPhone.trim(), consentAt: new Date().toISOString() } : undefined,
         programmeId: PROGRAMME_FOR[f.goal][f.level],
         targetKcal: Math.max(floor, Math.round((maintenance + adj) / 50) * 50),
         targetProtein: Math.round(f.weightKg * (f.goal === 'general' ? 1.4 : 1.8)),
@@ -57,12 +63,19 @@ export default function Onboarding() {
       s.workouts = []
       s.meals = []
       s.checkins = []
+      s.consents = createConsents({ healthConsent: false })
+      s.inbox = []
+      s.threads = (s.threads ?? []).filter((x) => x.memberId !== 'me')
+      s.dietPlans = (s.dietPlans ?? []).filter((x) => x.memberId !== 'me')
+      s.stories = (s.stories ?? []).filter((x) => x.memberId !== 'me')
+      s.challenges = s.challenges.map((c) => ({ ...c, joinedOn: undefined, doneDays: 0, lastCheck: undefined, log: [] }))
+      s.aiPlans = s.aiPlans.filter((p) => p.memberId !== 'me')
     })
     nav('/')
   }
 
   const steps = [t('onb.step1'), t('onb.step2'), t('onb.step3'), t('onb.step4')]
-  const canNext = step !== 0 || f.name.trim().length > 1
+  const canNext = step !== 0 || (f.name.trim().length > 1 && guardianOk)
 
   return (
     <div className="onb">
@@ -93,7 +106,18 @@ export default function Onboarding() {
             <div className="field"><span className="label">{t('onb.diet')}</span>
               <div className="row wrap">{([['veg', 'common.veg'], ['egg', 'common.egg'], ['nonveg', 'common.nonveg'], ['vegan', 'common.vegan']] as [Diet, TKey][]).map(([d, k]) => <button key={d} className={`chip ${f.diet === d ? 'on' : ''}`} onClick={() => set('diet', d)}>{t(k)}</button>)}</div>
             </div>
-            {f.age < 18 && <div className="note warn" style={{ gridColumn: '1 / -1' }}><ShieldAlert />Members under 18 need a parent’s consent form at the front desk and train only with a coach present.</div>}
+            {minor && (
+              <div className="card" style={{ gridColumn: '1 / -1', borderColor: 'var(--warn)' }}>
+                <div className="card-title mb"><ShieldAlert /> {t('onb.guardian')}</div>
+                <p className="small muted" style={{ marginTop: 0 }}>Members under 18 need a parent’s or guardian’s consent and train only with a coach present. {t('onb.minorNote')}</p>
+                <div className="grid g2">
+                  <label className="field"><span className="label">{t('onb.guardianName')}</span><input className="input" value={f.guardianName} onChange={(e) => set('guardianName', e.target.value)} placeholder="Sunita Bellad" /></label>
+                  <label className="field"><span className="label">{t('onb.guardianPhone')}</span><input className="input" inputMode="tel" value={f.guardianPhone} onChange={(e) => set('guardianPhone', e.target.value)} placeholder="+91 98450 12345" /></label>
+                </div>
+                <label className="consent-row mt-s"><input type="checkbox" checked={f.guardianConsent} onChange={(e) => set('guardianConsent', e.target.checked)} /><span>{t('onb.guardianConsent')}</span></label>
+                {!guardianOk && <div className="small faint">Guardian name, a 10-digit phone number and the consent tick are needed to continue.</div>}
+              </div>
+            )}
           </div>
         )}
 
@@ -143,6 +167,7 @@ export default function Onboarding() {
           </div>
         )}
 
+        {step === 3 && <p className="small faint mt">{t('onb.agree')} <Link to="/terms" style={{ textDecoration: 'underline' }}>{t('nav.terms')}</Link> · <Link to="/privacy" style={{ textDecoration: 'underline' }}>{t('nav.privacy')}</Link></p>}
         <div className="row between" style={{ marginTop: 32 }}>
           <button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><ArrowLeft /> {t('common.back')}</button>
           {step < 3

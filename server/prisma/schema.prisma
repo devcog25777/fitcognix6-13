@@ -12,8 +12,45 @@ enum Role {
   MEMBER
   TRAINER
   FRONT_DESK
+  /// Runs one branch (Phase 5): admin rights, pinned to their own branch
+  MANAGER
   ADMIN
   OWNER
+  /// Phase 6: reads assigned members' food logs and writes diet plans
+  DIETITIAN
+}
+
+enum BranchModel {
+  COMPANY
+  FRANCHISE
+}
+
+enum BranchStatus {
+  ONBOARDING
+  LIVE
+  PAUSED
+}
+
+enum StaffAttendanceStatus {
+  PRESENT
+  ABSENT
+  LEAVE
+  HALF_DAY
+  WEEK_OFF
+}
+
+enum PayrollStatus {
+  DRAFT
+  APPROVED
+  PAID
+}
+
+enum TransferStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  COMPLETED
+  CANCELLED
 }
 
 enum ConsentKind {
@@ -24,6 +61,9 @@ enum ConsentKind {
   PHOTOS
   GUARDIAN
   WHATSAPP
+  /// Phase 6 privacy centre
+  AI_PROCESSING
+  MARKETING
 }
 
 enum NotifyChannel {
@@ -32,6 +72,8 @@ enum NotifyChannel {
   SMS
   EMAIL
   CONSOLE
+  /// Phase 6: member inbox in the app
+  IN_APP
 }
 
 enum NotifyStatus {
@@ -39,6 +81,23 @@ enum NotifyStatus {
   SENT
   FAILED
   SKIPPED
+}
+
+enum StoryStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RsvpStatus {
+  GOING
+  WAITLIST
+}
+
+enum BroadcastStatus {
+  SCHEDULED
+  SENT
+  CANCELLED
 }
 
 enum CouponKind {
@@ -111,24 +170,39 @@ enum MealSlot {
 }
 
 model Branch {
-  id        String   @id @default(cuid())
-  code      String   @unique
-  name      String
-  city      String
-  address   String
-  gstin     String?
-  phone     String?
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
+  id          String       @id @default(cuid())
+  code        String       @unique
+  name        String
+  city        String
+  address     String
+  gstin       String?
+  phone       String?
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  /// Phase 5: company-owned or franchise; franchises pay royaltyPct of net revenue to HQ
+  model       BranchModel  @default(COMPANY)
+  status      BranchStatus @default(LIVE)
+  royaltyPct  Float        @default(0)
+  openedOn    DateTime?    @db.Date
+  /// Monthly list price multiplier vs the flagship (used to value member transfers)
+  priceFactor Float        @default(1)
+  partnerName String?
 
-  users       User[]
-  templates   ClassTemplate[]
-  plans       Plan[]
-  memberships Membership[]
-  classes     ClassSession[]
-  payments    Payment[]
-  attendance  Attendance[]
-  expenses    Expense[]
+  users           User[]
+  templates       ClassTemplate[]
+  plans           Plan[]
+  memberships     Membership[]
+  classes         ClassSession[]
+  payments        Payment[]
+  attendance      Attendance[]
+  expenses        Expense[]
+  staffContracts  StaffContract[]
+  staffAttendance StaffAttendance[]
+  payrollRuns     PayrollRun[]
+  transfersOut    MemberTransfer[]      @relation("TransferFrom")
+  transfersIn     MemberTransfer[]      @relation("TransferTo")
+  facts           BranchMonthlyFact[]
+  application     FranchiseApplication?
 }
 
 model User {
@@ -145,14 +219,23 @@ model User {
   /// Extra branches an ADMIN / FRONT_DESK user may act on (OWNER sees all)
   extraBranchIds String[]  @default([])
   lastLoginAt    DateTime?
+  /// Phase 6: set when the member deleted their account (row kept anonymised for invoices)
+  deletedAt      DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  member        MemberProfile?
-  trainer       TrainerProfile?
-  consents      ConsentRecord[]
-  devices       DeviceToken[]
-  notifications Notification[]
+  member          MemberProfile?
+  trainer         TrainerProfile?
+  consents        ConsentRecord[]
+  devices         DeviceToken[]
+  notifications   Notification[]
+  contract        StaffContract?
+  staffAttendance StaffAttendance[]
+  payslips        Payslip[]
+  staffThreads    MessageThread[]   @relation("ThreadStaff")
+  dietitianOf     MemberProfile[]   @relation("Dietitian")
+  dietPlans       DietitianPlan[]
+  broadcasts      Broadcast[]
 
   @@index([branchId, role])
 }
@@ -183,25 +266,37 @@ model MemberProfile {
   trainer         TrainerProfile? @relation(fields: [trainerId], references: [id])
   programmeId     String?
   programme       Programme?      @relation(fields: [programmeId], references: [id])
+  /// Phase 6: the dietitian (User with role DIETITIAN) assigned to this member
+  dietitianId     String?
+  dietitian       User?           @relation("Dietitian", fields: [dietitianId], references: [id])
 
-  memberships Membership[]
-  bookings    Booking[]
-  attendance  Attendance[]
-  workouts    WorkoutLog[]
-  meals       MealLog[]
-  body        BodyMetric[]
-  photos      ProgressPhoto[]
-  aiPlans     AiPlan[]
-  sessions    TrainerSession[]
-  challenges  ChallengeEntry[]
-  payments    Payment[]
-  records     PersonalRecord[]
-  mealPlans   MealPlan[]
-  health      HealthQuestionnaire[]
-  badges      MemberBadge[]
+  memberships  Membership[]
+  bookings     Booking[]
+  attendance   Attendance[]
+  workouts     WorkoutLog[]
+  meals        MealLog[]
+  body         BodyMetric[]
+  photos       ProgressPhoto[]
+  aiPlans      AiPlan[]
+  sessions     TrainerSession[]
+  challenges   ChallengeEntry[]
+  payments     Payment[]
+  records      PersonalRecord[]
+  mealPlans    MealPlan[]
+  health       HealthQuestionnaire[]
+  badges       MemberBadge[]
+  checkins     ReadinessCheckin[]
+  wearables    WearableDaily[]
+  formSessions FormSession[]
+  transfers    MemberTransfer[]
+  stories      SuccessStory[]
+  rsvps        EventRsvp[]
+  threads      MessageThread[]
+  dietPlans    DietitianPlan[]
 
   @@index([branchId])
   @@index([trainerId])
+  @@index([dietitianId])
 }
 
 model TrainerProfile {
@@ -214,10 +309,11 @@ model TrainerProfile {
   rating     Float   @default(0)
   bio        String?
 
-  members  MemberProfile[]
-  classes  ClassSession[]
-  sessions TrainerSession[]
-  reviews  AiPlan[]
+  members   MemberProfile[]
+  classes   ClassSession[]
+  sessions  TrainerSession[]
+  reviews   AiPlan[]
+  templates PlanTemplate[]
 
   @@index([branchId])
 }
@@ -311,6 +407,8 @@ model ClassSession {
   capacity   Int
   cancelled  Boolean        @default(false)
   templateId String?
+  /// studio | online | hybrid (Phase 4 live video classes)
+  mode       String         @default("studio")
 
   bookings Booking[]
 
@@ -438,19 +536,23 @@ model WaterLog {
 }
 
 model BodyMetric {
-  id         String        @id @default(cuid())
-  memberId   String
-  member     MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  date       DateTime      @db.Date
-  weightKg   Float
-  waistCm    Float?
-  neckCm     Float?
-  hipCm      Float?
-  chestCm    Float?
-  armCm      Float?
-  thighCm    Float?
-  bodyFatPct Float?
-  bmi        Float?
+  id          String        @id @default(cuid())
+  memberId    String
+  member      MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  date        DateTime      @db.Date
+  weightKg    Float
+  waistCm     Float?
+  neckCm      Float?
+  hipCm       Float?
+  chestCm     Float?
+  armCm       Float?
+  thighCm     Float?
+  bodyFatPct  Float?
+  bmi         Float?
+  /// Phase 6, from a body-composition scan (optional, only when measured)
+  muscleKg    Float?
+  /// Visceral fat rating on the scanner's 1–59 scale
+  visceralFat Float?
 
   @@unique([memberId, date])
 }
@@ -527,6 +629,8 @@ model Challenge {
   metric      String
   startsOn    DateTime
   active      Boolean          @default(true)
+  /// Phase 6: ready-made template id (7/30/90-day library)
+  template    String?
   entries     ChallengeEntry[]
 }
 
@@ -538,6 +642,8 @@ model ChallengeEntry {
   doneDays    Int           @default(0)
   joinedOn    DateTime      @default(now())
   lastCheck   DateTime?     @db.Date
+  /// Phase 6: every day checked off
+  log         DateTime[]    @db.Date
 
   @@id([challengeId, memberId])
 }
@@ -627,6 +733,8 @@ model ClassTemplate {
   minutes   Int
   capacity  Int
   active    Boolean @default(true)
+  /// studio | online | hybrid
+  mode      String  @default("studio")
 
   @@index([branchId, weekday])
 }
@@ -689,21 +797,23 @@ model DeviceToken {
 }
 
 model Notification {
-  id        String        @id @default(cuid())
-  userId    String
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  channel   NotifyChannel
-  template  String
-  title     String
-  body      String
-  data      Json?
-  status    NotifyStatus  @default(QUEUED)
-  provider  String?
-  error     String?
-  dedupeKey String?       @unique
-  readAt    DateTime?
-  sentAt    DateTime?
-  createdAt DateTime      @default(now())
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel     NotifyChannel
+  template    String
+  title       String
+  body        String
+  data        Json?
+  status      NotifyStatus  @default(QUEUED)
+  provider    String?
+  error       String?
+  dedupeKey   String?       @unique
+  /// Phase 6: set for rows sent as part of an admin broadcast
+  broadcastId String?
+  readAt      DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime      @default(now())
 
   @@index([userId, createdAt])
 }
@@ -729,4 +839,368 @@ model AppSetting {
   value     Json
   updatedAt DateTime @updatedAt
   updatedBy String?
+}
+
+/// Phase 3: daily readiness check-in (sleep, soreness, energy, stress) feeding the recovery score.
+model ReadinessCheckin {
+  memberId  String
+  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  date      DateTime      @db.Date
+  sleepH    Float
+  soreness  Int
+  energy    Int
+  stress    Int
+  note      String?
+  createdAt DateTime      @default(now())
+
+  @@id([memberId, date])
+}
+
+/// Phase 3: trainer-approved plan library. Reusable workout / diet plans a trainer wrote or approved,
+/// tagged by goal, level and diet, assigned to members in one step (creates an APPROVED AiPlan).
+model PlanTemplate {
+  id           String          @id @default(cuid())
+  /// null = shared with every branch (owner / franchise library)
+  branchId     String?
+  kind         String
+  title        String
+  summary      String?
+  goals        Goal[]
+  level        String          @default("beginner")
+  diet         Diet?
+  kcal         Int?
+  daysPerWeek  Int?
+  content      String
+  tags         String[]        @default([])
+  authorId     String?
+  author       TrainerProfile? @relation(fields: [authorId], references: [id])
+  /// The AiPlan this template was approved from, when it started as an AI draft
+  sourcePlanId String?
+  uses         Int             @default(0)
+  active       Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([branchId, kind, active])
+}
+
+/// Phase 3: wearable sync. One row per member, day and source (Health Connect, Apple Health, file import).
+/// Written only while the member's latest HEALTH_DATA consent is granted; DELETE /api/wearables erases it.
+model WearableDaily {
+  id           String        @id @default(cuid())
+  memberId     String
+  member       MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  date         DateTime      @db.Date
+  /// health_connect | apple_health | file | manual
+  source       String
+  steps        Int?
+  /// sleep for the night that ended on `date`
+  sleepMinutes Int?
+  restingHr    Int?
+  activeKcal   Int?
+  syncedAt     DateTime      @default(now()) @updatedAt
+
+  @@unique([memberId, date, source])
+  @@index([memberId, date])
+}
+
+/// Phase 4: camera form-check summaries (video never leaves the device; only counts and the main fault).
+model FormSession {
+  id        String        @id @default(cuid())
+  memberId  String
+  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  date      DateTime      @db.Date
+  /// squat | pushup | lunge | rdl | press | curl | lateral | bridge | plank
+  exercise  String
+  reps      Int           @default(0)
+  goodReps  Int           @default(0)
+  avgTempoS Float?
+  holdS     Int           @default(0)
+  topFault  String?
+  createdAt DateTime      @default(now())
+
+  @@index([memberId, date])
+}
+
+// ───────────────────────── Phase 5: multi-branch scale ─────────────────────────
+
+/// A franchise (or new company branch) moving through the onboarding checklist. Go-live creates the Branch.
+model FranchiseApplication {
+  id           String      @id @default(cuid())
+  code         String      @unique
+  name         String
+  city         String
+  address      String
+  partnerName  String
+  partnerPhone String
+  gstin        String
+  model        BranchModel @default(FRANCHISE)
+  royaltyPct   Float       @default(8)
+  /// { loi, kyc, gstin, agreement, fitout, staff, plans, golive } → ISO date ticked
+  steps        Json        @default("{}")
+  branchId     String?     @unique
+  branch       Branch?     @relation(fields: [branchId], references: [id])
+  createdById  String?
+  createdAt    DateTime    @default(now())
+  liveAt       DateTime?
+}
+
+/// Pay terms for a staff user (one per user).
+model StaffContract {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branchId        String
+  branch          Branch   @relation(fields: [branchId], references: [id])
+  designation     String
+  basicPaise      Int
+  allowancesPaise Int      @default(0)
+  /// Commission per delivered PT session
+  ptRatePaise     Int      @default(0)
+  pfEnrolled      Boolean  @default(true)
+  active          Boolean  @default(true)
+  startsOn        DateTime @db.Date
+  updatedAt       DateTime @updatedAt
+
+  @@index([branchId, active])
+}
+
+model StaffAttendance {
+  id         String                @id @default(cuid())
+  userId     String
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     Branch                @relation(fields: [branchId], references: [id])
+  date       DateTime              @db.Date
+  status     StaffAttendanceStatus
+  checkIn    DateTime?
+  checkOut   DateTime?
+  markedById String?
+  note       String?
+
+  @@unique([userId, date])
+  @@index([branchId, date])
+}
+
+model PayrollRun {
+  id            String        @id @default(cuid())
+  branchId      String
+  branch        Branch        @relation(fields: [branchId], references: [id])
+  /// First day of the month
+  month         DateTime      @db.Date
+  status        PayrollStatus @default(DRAFT)
+  grossPaise    Int           @default(0)
+  netPaise      Int           @default(0)
+  employerPaise Int           @default(0)
+  createdById   String?
+  approvedById  String?
+  approvedAt    DateTime?
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+
+  payslips Payslip[]
+
+  @@unique([branchId, month])
+}
+
+model Payslip {
+  id            String     @id @default(cuid())
+  runId         String
+  run           PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User       @relation(fields: [userId], references: [id])
+  payableDays   Float
+  lopDays       Float
+  ptSessions    Int        @default(0)
+  grossPaise    Int
+  pfPaise       Int
+  esiPaise      Int
+  ptaxPaise     Int
+  netPaise      Int
+  employerPaise Int
+
+  @@unique([runId, userId])
+}
+
+model MemberTransfer {
+  id            String         @id @default(cuid())
+  memberId      String
+  member        MemberProfile  @relation(fields: [memberId], references: [id])
+  membershipId  String?
+  fromBranchId  String
+  fromBranch    Branch         @relation("TransferFrom", fields: [fromBranchId], references: [id])
+  toBranchId    String
+  toBranch      Branch         @relation("TransferTo", fields: [toBranchId], references: [id])
+  status        TransferStatus @default(REQUESTED)
+  reason        String?
+  daysLeft      Int
+  daysCarried   Int
+  keepAllDays   Boolean        @default(false)
+  topUpPaise    Int            @default(0)
+  feePaise      Int            @default(0)
+  requestedById String?
+  decidedById   String?
+  decidedAt     DateTime?
+  note          String?
+  createdAt     DateTime       @default(now())
+
+  @@index([fromBranchId, status])
+  @@index([toBranchId, status])
+  @@index([memberId])
+}
+
+/// Analytics warehouse: one row per branch per month, rebuilt nightly and on demand.
+model BranchMonthlyFact {
+  id               String   @id @default(cuid())
+  branchId         String
+  branch           Branch   @relation(fields: [branchId], references: [id])
+  month            DateTime @db.Date
+  collectionsPaise Int      @default(0)
+  netRevenuePaise  Int      @default(0)
+  expensesPaise    Int      @default(0)
+  payrollPaise     Int      @default(0)
+  royaltyPaise     Int      @default(0)
+  ebitdaPaise      Int      @default(0)
+  members          Int      @default(0)
+  activeMembers    Int      @default(0)
+  newMembers       Int      @default(0)
+  checkins         Int      @default(0)
+  transfersIn      Int      @default(0)
+  transfersOut     Int      @default(0)
+  refreshedAt      DateTime @default(now())
+
+  @@unique([branchId, month])
+  @@index([month])
+}
+
+// ---------------------------------------------------------------- Phase 6: community, engagement and trust
+
+/// Member success story: member consents (quote, photos), a trainer approves before it is public.
+model SuccessStory {
+  id            String        @id @default(cuid())
+  memberId      String
+  member        MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  branchId      String
+  displayName   String
+  goal          String
+  weeks         Int
+  beforeKg      Float
+  afterKg       Float
+  quote         String
+  beforePhotoId String?
+  afterPhotoId  String?
+  consentQuote  Boolean       @default(false)
+  consentPhotos Boolean       @default(false)
+  consentAt     DateTime
+  status        StoryStatus   @default(PENDING)
+  reviewerId    String?
+  reviewNote    String?
+  reviewedAt    DateTime?
+  cheers        Int           @default(0)
+  createdAt     DateTime      @default(now())
+
+  @@index([status, createdAt])
+  @@index([branchId])
+}
+
+/// Group activity outside the timetable (run club, trek, lake yoga) with RSVP and a waitlist.
+model GroupEvent {
+  id        String      @id @default(cuid())
+  branchId  String
+  kind      String
+  title     String
+  startsAt  DateTime
+  place     String
+  mapQuery  String?
+  hostId    String?
+  capacity  Int
+  level     String?
+  notes     String?
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  rsvps     EventRsvp[]
+
+  @@index([branchId, startsAt])
+}
+
+model EventRsvp {
+  eventId   String
+  event     GroupEvent    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  status    RsvpStatus
+  createdAt DateTime      @default(now())
+
+  @@id([eventId, memberId])
+  @@index([eventId, status, createdAt])
+}
+
+/// One conversation per member–staff pair (trainer or dietitian); unread counters for both sides.
+model MessageThread {
+  id            String        @id @default(cuid())
+  memberId      String
+  member        MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  staffUserId   String
+  staff         User          @relation("ThreadStaff", fields: [staffUserId], references: [id], onDelete: Cascade)
+  memberUnread  Int           @default(0)
+  staffUnread   Int           @default(0)
+  lastMessageAt DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  messages      Message[]
+
+  @@unique([memberId, staffUserId])
+  @@index([staffUserId, lastMessageAt])
+}
+
+model Message {
+  id           String        @id @default(cuid())
+  threadId     String
+  thread       MessageThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  fromMember   Boolean
+  senderUserId String
+  body         String
+  flags        String[]      @default([])
+  readAt       DateTime?
+  createdAt    DateTime      @default(now())
+
+  @@index([threadId, createdAt])
+}
+
+/// Admin broadcast to a segment over chosen channels, sent now or at scheduledFor.
+model Broadcast {
+  id           String          @id @default(cuid())
+  branchId     String?
+  segment      String
+  channels     NotifyChannel[]
+  title        String
+  body         String
+  promo        Boolean         @default(false)
+  status       BroadcastStatus @default(SCHEDULED)
+  scheduledFor DateTime?
+  sentAt       DateTime?
+  audience     Int             @default(0)
+  delivered    Json?
+  createdById  String
+  createdBy    User            @relation(fields: [createdById], references: [id])
+  createdAt    DateTime        @default(now())
+
+  @@index([status, scheduledFor])
+  @@index([branchId, createdAt])
+}
+
+/// Diet plan written by a dietitian; members see it as "Dietitian plan".
+model DietitianPlan {
+  id          String        @id @default(cuid())
+  memberId    String
+  member      MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  dietitianId String
+  dietitian   User          @relation(fields: [dietitianId], references: [id])
+  title       String
+  kcal        Int
+  protein     Int
+  content     String
+  active      Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+
+  @@index([memberId, active])
 }

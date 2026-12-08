@@ -785,4 +785,40 @@ class AppLocalizationsKn extends AppLocalizations {
   String ovBodyweight(int reps) {
     return 'ಈ ಬಾರಿ ಪ್ರತಿ ಸೆಟ್‌ಗೆ $reps ರೆಪ್ಸ್ ಗುರಿ ಇಡಿ.';
   }
+
+  @override
+  String get roleManager => 'ವ್ಯವಸ್ಥಾಪಕ';
+
+  @override
+  String get navBranches => 'ಶಾಖೆಗಳು';
+
+  @override
+  String get brAll => 'ಎಲ್ಲಾ ಶಾಖೆಗಳು';
+
+  @override
+  String get brScopeNote => 'ನೀವು ನಿಮ್ಮ ಶಾಖೆಯನ್ನು ಮಾತ್ರ ನೋಡುತ್ತೀರಿ.';
+
+  @override
+  String get brNetRevenue => 'ನಿವ್ವಳ ಆದಾಯ';
+
+  @override
+  String get brMargin => 'ಮಾರ್ಜಿನ್';
+
+  @override
+  String get brActive => 'ಸಕ್ರಿಯ ಸದಸ್ಯರು';
+
+  @override
+  String get brStaffToday => 'ಇಂದು ಹಾಜರಿರುವ ಸಿಬ್ಬಂದಿ';
+
+  @override
+  String get brPendingTransfers => 'ಬಾಕಿ ವರ್ಗಾವಣೆಗಳು';
+
+  @override
+  String get brFranchise => 'ಫ್ರಾಂಚೈಸ್';
+
+  @override
+  String get brCompany => 'ಕಂಪನಿ ಸ್ವಾಮ್ಯ';
+
+  @override
+  String get brLastMonth => 'ಕಳೆದ ತಿಂಗಳು';
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
@@ -8,6 +9,7 @@ import '../../core/util.dart';
 import '../../data/api/api.dart';
 import '../../data/models.dart';
 import '../../data/seed.dart';
+import '../../domain/live.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/ui.dart';
 
@@ -137,7 +139,8 @@ class _ClassesScreenState extends ConsumerState<ClassesScreen> {
                 ]),
                 const Gap(6),
                 Text(c.title, style: context.tt.titleMedium),
-                Text('$trainer · ${c.room}', style: context.tt.bodySmall),
+                Text(c.mode == 'online' ? '$trainer · Online' : '$trainer · ${c.room}${c.mode == 'hybrid' ? ' · also live online' : ''}', style: context.tt.bodySmall),
+                if (c.isLive) ...[const Gap(6), Tag(c.mode == 'online' ? 'Live online' : 'Studio + live', color: FcColors.danger, icon: Icons.sensors)],
                 const Gap(10),
                 Row(children: [
                   Expanded(child: Bar(value: c.capacity == 0 ? 0 : c.booked.length / c.capacity, color: c.full ? FcColors.danger : color)),
@@ -171,12 +174,47 @@ class _ClassesScreenState extends ConsumerState<ClassesScreen> {
                                 child: Text(c.full ? l.commonJoinWaitlist : l.commonBook),
                               ),
                 ]),
+                if (booked && c.isLive) _liveRow(context, c),
               ]),
             ),
           ),
         ]),
       ),
     );
+  }
+
+  Widget _liveRow(BuildContext context, ClassSession c) {
+    final w = liveWindow(c.startsAt ?? weeklyOccurrence(c.weekday, c.time), c.minutes);
+    String hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: switch (w.state) {
+        LiveState.open => SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: Key('join-live-${c.id}'),
+              onPressed: _busy == 'live-${c.id}' ? null : () => _joinLive(c),
+              icon: const Icon(Icons.videocam),
+              label: const Text('Join live class'),
+            ),
+          ),
+        LiveState.early => Text('Live room opens at ${hm(w.opensAt)} (15 min before). You join muted.', style: context.tt.bodySmall),
+        LiveState.ended => Text('Live class ended.', style: context.tt.bodySmall),
+      },
+    );
+  }
+
+  Future<void> _joinLive(ClassSession c) async {
+    setState(() => _busy = 'live-${c.id}');
+    try {
+      final url = await ref.read(appProvider.notifier).liveClassUrl(c);
+      final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!ok && mounted) toast(context, 'Could not open the video room.');
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
   }
 
   Future<void> _toggle(ClassSession c) async {

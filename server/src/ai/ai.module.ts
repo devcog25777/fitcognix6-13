@@ -45,6 +45,12 @@ export class OrderDto {
   @IsOptional() @IsArray() @IsString({ each: true }) disabled?: string[]
 }
 
+/** Phase 6: a member who withdrew AI_PROCESSING consent gets no AI processing (default on until withdrawn). */
+export async function assertAiConsent(prisma: PrismaService, userId: string) {
+  const c = await prisma.consentRecord.findFirst({ where: { userId, kind: 'AI_PROCESSING' }, orderBy: { createdAt: 'desc' } })
+  if (c && !c.granted) throw new ForbiddenException('AI processing is switched off in your privacy settings')
+}
+
 const LANG_NAME: Record<Lang, string> = { en: 'English', hi: 'Hindi (Devanagari)', kn: 'Kannada (Kannada script)' }
 
 @ApiTags('ai')
@@ -59,6 +65,7 @@ export class AiController {
     const token = String(req.headers.authorization ?? '').replace(/^Bearer /, '')
     if (token) user = await this.jwt.verifyAsync<AuthUser>(token).catch(() => undefined)
     if (!user && process.env.AI_GATEWAY_PUBLIC !== 'true') throw new ForbiddenException('Sign in required')
+    if (user) await assertAiConsent(this.prisma, user.sub)
     return this.ai.complete(dto.task, dto.messages, { maxTokens: dto.maxTokens, temperature: dto.temperature, userId: user?.sub, branchId: user?.branchId, lang: dto.lang })
   }
 
@@ -67,7 +74,11 @@ export class AiController {
   async generate(@CurrentUser() u: AuthUser, @Body() dto: GeneratePlanDto) {
     const memberId = requireMember(u)
     const m = await this.prisma.memberProfile.findUniqueOrThrow({ where: { id: memberId }, include: { user: true, body: { orderBy: { date: 'desc' }, take: 1 }, programme: true } })
-    if ((m.dob ? isMinor(m.dob) : m.isMinor) && !m.guardianConsent) throw new ForbiddenException('AI plans for members under 18 need a parent or guardian’s consent first')
+    const minor = m.dob ? isMinor(m.dob) : m.isMinor
+    if (minor && !m.guardianConsent) throw new ForbiddenException('AI plans for members under 18 need a parent or guardian’s consent first')
+    // Phase 6: under-18 diet plans come only from a trainer or dietitian (trainer-approved), never an AI draft
+    if (minor && dto.kind === 'diet') throw new ForbiddenException('Diet plans for members under 18 come from your trainer or dietitian — AI diet drafts are switched off')
+    await assertAiConsent(this.prisma, u.sub)
     const lang = dto.lang ?? (m.user.lang.toLowerCase() as Lang)
     const ctx = [
       `Gender ${m.gender}, height ${m.heightCm} cm, weight ${m.body[0]?.weightKg ?? '?'} kg, goal ${m.goal}, level ${m.level}, diet ${m.diet}.`,

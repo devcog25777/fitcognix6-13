@@ -23,6 +23,15 @@ import { AiModule } from './ai/ai.module'
 import { NotificationsModule } from './notifications/notifications.module'
 import { CommunityModule } from './community/community.module'
 import { ReportsModule } from './reports/reports.module'
+import { InsightsModule } from './insights/insights.module'
+import { LibraryModule } from './library/library.module'
+import { WearablesModule } from './wearables/wearables.module'
+import { FormCheckModule } from './formcheck/formcheck.module'
+import { FranchiseModule } from './franchise/franchise.module'
+import { MessagingModule } from './messaging/messaging.module'
+import { PrivacyModule } from './privacy/privacy.module'
+import { DietitianModule } from './dietitian/dietitian.module'
+import { BroadcastsModule } from './notifications/broadcasts'
 import { razorpayConfigured } from './payments/razorpay'
 
 @ApiTags('health')
@@ -41,7 +50,7 @@ class HealthController {
       db = false
     }
     return {
-      ok: true, db, version: process.env.npm_package_version ?? '0.5.0', time: new Date().toISOString(),
+      ok: true, db, version: process.env.npm_package_version ?? '0.7.0', time: new Date().toISOString(),
       features: {
         razorpay: razorpayConfigured() ? 'live' : 'test-stub', sms: process.env.SMS_PROVIDER || 'console', email: process.env.EMAIL_PROVIDER || 'console',
         storage: process.env.STORAGE_DRIVER || 'local', notify: process.env.NOTIFY_CHANNELS || 'console', aiGatewayPublic: process.env.AI_GATEWAY_PUBLIC === 'true',
@@ -70,6 +79,15 @@ class HealthController {
     ProgressModule,
     AiModule,
     ReportsModule,
+    InsightsModule,
+    LibraryModule,
+    WearablesModule,
+    FormCheckModule,
+    FranchiseModule,
+    MessagingModule,
+    PrivacyModule,
+    DietitianModule,
+    BroadcastsModule,
   ],
   controllers: [HealthController],
   providers: [

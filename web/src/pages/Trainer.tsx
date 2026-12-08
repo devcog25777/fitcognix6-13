@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react'
 import { Rich } from '../components/Rich'
-import { Check, ClipboardList, MessageSquareWarning, NotebookPen, Pencil, ShieldAlert, Users } from 'lucide-react'
+import { StaffInbox } from '../components/Thread'
+import { Link } from 'react-router-dom'
+import { BookPlus, Camera, Check, Radio, Video, ClipboardList, MessageSquareWarning, NotebookPen, Pencil, ShieldAlert, Users } from 'lucide-react'
 import { useStore, update } from '../lib/store'
 import { Modal, PageHead, toast } from '../components/ui'
 import { PLAN_BY_ID, TRAINERS, TRAINER_BY_ID } from '../data/seed'
 import { PROGRAMMES, PROG_BY_ID } from '../data/programmes'
 import { FLAG_LABEL, type RedFlag } from '../ai/safety'
+import { FAULT_CUES, FORM_BY_ID } from '../lib/formEngine'
 import type { RosterMember } from '../lib/types'
 import { daysBetween, fmtDate, initials, today, uid } from '../lib/util'
+import { pushInbox } from '../lib/notify'
 
 const GOAL_LABEL: Record<string, string> = { fat_loss: 'Fat loss', weight_gain: 'Weight gain', strength: 'Strength', bodybuilding: 'Bodybuilding', transformation: 'Transformation', general: 'General' }
 
@@ -18,6 +22,9 @@ export default function Trainer() {
   const sessions = useStore((s) => s.sessions)
   const chat = useStore((s) => s.chat)
   const profile = useStore((s) => s.profile)
+  const formStored = useStore((s) => s.formSessions)
+  const classes = useStore((s) => s.classes)
+  const formLog = useMemo(() => [...(formStored ?? [])].reverse().slice(0, 6), [formStored])
   const [sel, setSel] = useState<RosterMember | null>(null)
   const [review, setReview] = useState<{ id: string; note: string } | null>(null)
   const [noteFor, setNoteFor] = useState({ memberId: 'me', kind: 'PT', notes: '' })
@@ -55,8 +62,19 @@ export default function Trainer() {
                 <span className="small faint">{p.provider} · {fmtDate(p.createdAt)}</span>
               </div>
               <div style={{ margin: '8px 0', maxHeight: 180, overflow: 'auto', color: 'var(--text-2)', fontSize: 13 }}><Rich text={p.content} /></div>
-              <div className="row">
+              <div className="row wrap">
                 <button className="btn primary sm" onClick={() => { update((s) => { const x = s.aiPlans.find((y) => y.id === p.id)!; x.review = 'approved'; x.reviewer = trainer.name; x.note = x.note || 'Approved as written.' }); toast('Plan approved') }}><Check /> Approve</button>
+                <button className="btn sm" onClick={() => {
+                  update((s) => {
+                    const x = s.aiPlans.find((y) => y.id === p.id)!
+                    x.review = 'approved'; x.reviewer = trainer.name; x.note = x.note || 'Approved and added to the plan library.'
+                    ;(s.library ??= []).push({
+                      id: uid('lib'), kind: p.kind, title: p.title, summary: `Approved by ${trainer.name} from an AI draft.`, goals: [roster.find((m) => m.id === p.memberId)?.goal ?? 'general'],
+                      level: 'beginner', content: p.content, tags: ['ai draft', 'approved'], authorId: trainer.id, source: 'ai-approved', createdAt: today(), uses: 1, active: true,
+                    })
+                  })
+                  toast('Approved and saved to the plan library')
+                }}><BookPlus /> Approve + save to library</button>
                 <button className="btn sm" onClick={() => setReview({ id: p.id, note: '' })}><Pencil /> Request changes</button>
               </div>
             </div>
@@ -77,13 +95,16 @@ export default function Trainer() {
           )) : <div className="empty">No red-flag questions. Chest pain, fainting, pregnancy, medication, injury, under-18 and disordered-eating cues appear here.</div>}
         </div>
 
+        <StoryReview trainerName={trainer.name} />
+        <StaffInbox staffId={trainerId} />
+
         <div className="card flush span-12">
-          <div className="card-head" style={{ padding: '16px 18px 0' }}><div className="card-title"><Users /> My members</div></div>
+          <div className="card-head" style={{ padding: '16px 18px 0' }}><div className="card-title"><Users /> My members</div>{members.length > 60 && <span className="small faint">60 most recent of {members.length}</span>}</div>
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>Member</th><th>Goal</th><th>Plan</th><th>Programme</th><th className="r">Visits · 30d</th><th className="r">Weight</th><th>Last visit</th><th /></tr></thead>
               <tbody>
-                {members.map((m) => {
+                {[...members].sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : b.lastVisit.localeCompare(a.lastVisit))).slice(0, 60).map((m) => {
                   const idle = daysBetween(m.lastVisit, today())
                   const dw = m.currentWeight - m.startWeight
                   return (
@@ -126,6 +147,28 @@ export default function Trainer() {
               <div className="grow"><div><b>{nameOf(s.memberId)}</b> <span className="tag">{s.kind}</span></div><div className="muted small" style={{ marginTop: 3 }}>{s.notes}</div></div>
             </div>
           )) : <div className="empty">No sessions logged yet.</div>}
+        </div>
+        <div className="card span-12">
+          <div className="card-title mb"><Radio /> My live classes this week</div>
+          {classes.filter((c) => c.trainerId === trainerId && c.mode && c.mode !== 'studio').length ? classes.filter((c) => c.trainerId === trainerId && c.mode && c.mode !== 'studio').sort((a, b) => a.weekday - b.weekday || a.time.localeCompare(b.time)).map((c) => (
+            <div key={c.id} className="list-item">
+              <div style={{ width: 90 }} className="small faint">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][c.weekday]} · {c.time}</div>
+              <div className="grow"><b>{c.title}</b> <span className="tag live">{c.mode === 'online' ? 'Online' : 'Hybrid'}</span></div>
+              <div className="small muted" style={{ width: 110 }}>{c.booked.length}/{c.capacity} booked</div>
+              <Link className="btn sm primary" to={`/live/${c.id}?host=1`}><Video /> Host</Link>
+            </div>
+          )) : <div className="empty">No online or hybrid classes for this trainer this week.</div>}
+        </div>
+        <div className="card span-12">
+          <div className="card-title mb"><Camera /> Camera form checks</div>
+          {formLog.length ? formLog.map((f) => (
+            <div key={f.id} className="list-item">
+              <div style={{ width: 70 }} className="small faint">{fmtDate(f.date)}</div>
+              <div className="grow"><b>{profile.name}</b> · {FORM_BY_ID[f.exercise]?.label ?? f.exercise}</div>
+              <div className="small" style={{ width: 150 }}>{f.exercise === 'plank' ? `${f.holdS}s good-form hold` : `${f.goodReps}/${f.reps} clean reps${f.avgTempoS ? ` · ${f.avgTempoS}s` : ''}`}</div>
+              <div className="small muted" style={{ flex: 1.4 }}>{f.topFault ? FAULT_CUES[f.topFault] : 'No recurring fault'}</div>
+            </div>
+          )) : <div className="empty">Members' saved form-check sessions show here.</div>}
         </div>
       </div>
 
@@ -177,5 +220,45 @@ function AssignModal({ member, onClose }: { member: RosterMember | null; onClose
         toast(`Assigned to ${member.name.split(' ')[0]}`); onClose()
       }}>Assign workout & diet</button>
     </Modal>
+  )
+}
+
+/** Phase 6: member success stories wait here for a trainer's approval before they're published. */
+function StoryReview({ trainerName }: { trainerName: string }) {
+  const all = useStore((s) => s.stories)
+  const stories = useMemo(() => (all ?? []).filter((x) => x.status === 'pending'), [all])
+  const [note, setNote] = useState<Record<string, string>>({})
+  if (!stories.length) return null
+  const decide = (id: string, ok: boolean) => {
+    update((s) => {
+      const x = s.stories!.find((y) => y.id === id)!
+      x.status = ok ? 'approved' : 'rejected'
+      x.reviewer = trainerName
+      x.reviewNote = note[id]?.trim() || undefined
+      if (x.memberId === 'me') pushInbox(s, { kind: 'challenge', title: ok ? 'Your story is live' : 'Your story needs a change', body: ok ? 'Thank you for inspiring other members.' : x.reviewNote ?? 'Your trainer sent it back.', link: '/community' })
+    })
+    toast(ok ? 'Story published' : 'Sent back to the member')
+  }
+  return (
+    <div className="card span-12">
+      <div className="card-head"><div className="card-title"><Camera /> Success stories to approve</div><span className="tag warn">{stories.length}</span></div>
+      {stories.map((st) => (
+        <div key={st.id} className="list-item" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div className="row" style={{ gap: 6, flex: 'none' }}>
+            {st.consent.photos ? <><img src={st.beforeImg} alt="Before" style={{ width: 56, height: 70, objectFit: 'cover', borderRadius: 6 }} /><img src={st.afterImg} alt="After" style={{ width: 56, height: 70, objectFit: 'cover', borderRadius: 6 }} /></> : <span className="tag">Photos private</span>}
+          </div>
+          <div className="grow" style={{ minWidth: 220 }}>
+            <b>{st.name}</b> <span className="small faint">· {st.goal} · {st.weeks} weeks · {st.beforeKg} → {st.afterKg} kg</span>
+            <p style={{ margin: '6px 0' }}>“{st.quote}”</p>
+            <div className="small faint">Consent: quote {st.consent.quote ? '✓' : '✗'} · photos {st.consent.photos ? '✓' : '✗'} · {fmtDate(st.consent.at.slice(0, 10))}. Check for medical claims before publishing.</div>
+            <div className="row wrap mt-s">
+              <input className="input" style={{ maxWidth: 280, height: 30 }} placeholder="Note to member (optional)" value={note[st.id] ?? ''} onChange={(e) => setNote({ ...note, [st.id]: e.target.value })} />
+              <button className="btn primary sm" onClick={() => decide(st.id, true)}><Check /> Approve & publish</button>
+              <button className="btn sm" onClick={() => decide(st.id, false)}><Pencil /> Send back</button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }

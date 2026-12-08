@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bar as RBar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Check, ChevronDown, ExternalLink, Medal, Minus, Pause, Play, Plus, Search, SkipForward, Trash2, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, ExternalLink, Medal, Minus, Pause, Play, Plus, Search, SkipForward, Trash2, TrendingUp, TriangleAlert } from 'lucide-react'
 import { useStore, update } from '../lib/store'
 import { ChartTip, PageHead, Seg, toast } from '../components/ui'
 import { EXERCISES, EX_BY_ID, MUSCLES, demoSearchUrl, type Muscle } from '../data/exercises'
@@ -9,6 +9,7 @@ import { PROGRAMMES, PROG_BY_ID, type Goal, type Level } from '../data/programme
 import { bestLifts, planDayFor } from '../lib/derived'
 import { addDays, fmtDate, fmtNum, iso, sum, today, uid } from '../lib/util'
 import type { SetEntry, WorkoutLog } from '../lib/types'
+import { hintText, OVERLOAD_LABEL, suggestOverload, type OverloadHint } from '../lib/overload'
 
 type Tab = 'programmes' | 'library' | 'log' | 'history'
 
@@ -178,7 +179,7 @@ function RestTimer({ seconds, onDone }: { seconds: number; onDone: () => void })
   )
 }
 
-interface Draft { ex: string; target: string; rest: number; sets: (SetEntry & { done: boolean })[] }
+interface Draft { ex: string; target: string; rest: number; hint?: OverloadHint | null; sets: (SetEntry & { done: boolean })[] }
 
 function Logger() {
   const profile = useStore((s) => s.profile)
@@ -196,7 +197,12 @@ function Logger() {
   }
   const build = (): Draft[] => day.items.map((it) => {
     const last = lastFor(it.ex)
-    return { ex: it.ex, target: it.reps, rest: it.rest, sets: Array.from({ length: it.sets }, (_, n) => ({ reps: last?.[n]?.reps ?? (parseInt(it.reps) || 10), kg: last?.[n]?.kg ?? 0, done: false })) }
+    const hint = suggestOverload(it, workouts, EX_BY_ID[it.ex])
+    // Pre-fill from the overload hint when there is one, else from last session.
+    const sets = Array.from({ length: it.sets }, (_, n) => hint
+      ? { reps: hint.reps, kg: hint.kg, done: false }
+      : { reps: last?.[n]?.reps ?? (parseInt(it.reps) || 10), kg: last?.[n]?.kg ?? 0, done: false })
+    return { ex: it.ex, target: it.reps, rest: it.rest, hint, sets }
   })
   const [draft, setDraft] = useState<Draft[]>(build)
   const [rest, setRest] = useState<number | null>(null)
@@ -243,6 +249,12 @@ function Logger() {
                 </div>
                 <span className="tag">{ex?.muscle}</span>
               </div>
+              {d.hint && (
+                <div className="row small mb" style={{ gap: 8 }}>
+                  <span className={`tag ${d.hint.kind === 'increaseWeight' ? 'ok' : d.hint.kind === 'deload' ? 'warn' : 'volt'}`}><TrendingUp /> {OVERLOAD_LABEL[d.hint.kind]}</span>
+                  <span className="muted">{hintText(d.hint)}</span>
+                </div>
+              )}
               <div className="set-row small faint"><span>Set</span><span>kg</span><span>Reps</span><span /></div>
               {d.sets.map((s, n) => (
                 <div key={n} className="set-row">
@@ -273,7 +285,7 @@ function Logger() {
           </div>
           <div className="mt"><div className="bar"><i style={{ width: `${totalSets ? (doneSets / totalSets) * 100 : 0}%` }} /></div></div>
           <button className="btn primary block lg mt" onClick={finish}>Finish & save</button>
-          <p className="small faint mt-s">Weights are pre-filled from your last session. Beat one number each week.</p>
+          <p className="small faint mt-s">Weights and reps are pre-filled from your overload targets: add weight once every set hits the top of the range, deload after two missed sessions.</p>
         </div>
       </div>
     </div>

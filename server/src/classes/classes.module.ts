@@ -9,6 +9,7 @@ import { AuditService } from '../common/audit.service'
 import { branchScope, CurrentUser, inBranchScope, Permit, requireMember, type AuthUser } from '../common/auth.decorators'
 import { DAY, dateOnly, istToday } from '../common/util'
 import { NotificationsService } from '../notifications/notifications.module'
+import { CLASS_MODES, joinUrl, liveAccess, liveConfig, liveRoomName, liveWindow, type ClassMode } from './live'
 
 export class CreateSessionDto {
   @IsString() trainerId: string
@@ -19,6 +20,7 @@ export class CreateSessionDto {
   @IsInt() @Min(15) @Max(180) minutes: number
   @IsInt() @Min(1) @Max(100) capacity: number
   @IsOptional() @IsString() branchId?: string
+  @IsOptional() @IsIn(CLASS_MODES) mode?: ClassMode
 }
 export class TemplateDto {
   @IsString() trainerId: string
@@ -33,6 +35,7 @@ export class TemplateDto {
   @IsInt() @Min(1) @Max(100) capacity: number
   @IsOptional() @IsString() branchId?: string
   @IsOptional() @IsBoolean() active?: boolean
+  @IsOptional() @IsIn(CLASS_MODES) mode?: ClassMode
 }
 export class MarkDto {
   @IsString() memberId: string
@@ -131,7 +134,7 @@ export class BookingService {
         const exists = await this.prisma.classSession.findFirst({ where: { templateId: t.id, startsAt } })
         if (exists) continue
         await this.prisma.classSession.create({
-          data: { branchId: t.branchId, trainerId: t.trainerId, type: t.type, title: t.title, room: t.room, startsAt, minutes: t.minutes, capacity: t.capacity, templateId: t.id },
+          data: { branchId: t.branchId, trainerId: t.trainerId, type: t.type, title: t.title, room: t.room, startsAt, minutes: t.minutes, capacity: t.capacity, templateId: t.id, mode: t.mode },
         })
         created++
       }
@@ -213,6 +216,32 @@ export class ClassesController {
   @Delete(':id/book')
   cancel(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     return this.bookings.cancel(id, requireMember(u))
+  }
+
+  /**
+   * Live video link for an online/hybrid class: booked members (participant) and the class trainer or
+   * branch staff (host), from 15 min before start to 15 min after the end. A member joining is marked
+   * ATTENDED (source: online) so attendance and streaks count it.
+   */
+  @Get(':id/live')
+  async live(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const s = await this.prisma.classSession.findUnique({ where: { id }, include: { trainer: { select: { userId: true } } } })
+    if (!s) throw new NotFoundException('Class not found')
+    const booking = u.memberId ? await this.prisma.booking.findUnique({ where: { sessionId_memberId: { sessionId: id, memberId: u.memberId } } }) : null
+    const staff = u.role !== 'MEMBER' && inBranchScope(u, s.branchId) && (u.role === 'ADMIN' || u.role === 'MANAGER' || u.role === 'OWNER')
+    const access = liveAccess({ mode: s.mode, cancelled: s.cancelled, isClassTrainer: s.trainer.userId === u.sub, isStaffInBranch: staff, bookingStatus: booking?.status ?? null })
+    if (!access.ok) throw new ForbiddenException(access.reason)
+    const w = liveWindow(s.startsAt, s.minutes)
+    if (w.state !== 'open') throw new BadRequestException(w.state === 'early' ? `The room opens at ${w.opensAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}.` : 'This class has ended.')
+    if (access.role === 'participant' && booking?.status === 'BOOKED') {
+      await this.prisma.booking.update({ where: { id: booking.id }, data: { status: 'ATTENDED' } })
+      await this.prisma.attendance.create({ data: { branchId: s.branchId, memberId: booking.memberId, source: 'online' } })
+    }
+    const cfg = liveConfig()
+    const room = liveRoomName(s.id, cfg.secret)
+    const me = await this.prisma.user.findUnique({ where: { id: u.sub }, select: { name: true } })
+    const displayName = `${me?.name ?? 'Member'}${access.role === 'host' ? ' (coach)' : ''}`
+    return { provider: cfg.provider, domain: cfg.domain, room, role: access.role, displayName, opensAt: w.opensAt, closesAt: w.closesAt, url: joinUrl(cfg.domain, room, { displayName, host: access.role === 'host', subject: s.title }) }
   }
 
   /** Roster for the trainer / front desk. */

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Module, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common'
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Module, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common'
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
 import { IsArray, IsBoolean, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator'
 import type { Role } from '@prisma/client'
@@ -24,7 +24,7 @@ export class UpdateBranchDto {
 export class StaffDto {
   @Matches(/^\+91[6-9]\d{9}$/) phone: string
   @IsString() @Length(2, 80) name: string
-  @IsIn(['TRAINER', 'FRONT_DESK', 'ADMIN', 'MEMBER']) role: Role
+  @IsIn(['TRAINER', 'FRONT_DESK', 'MANAGER', 'ADMIN', 'MEMBER']) role: Role
   @IsString() branchId: string
   @IsOptional() @IsArray() @IsString({ each: true }) extraBranchIds?: string[]
   /** Trainer only */
@@ -67,7 +67,9 @@ export class BranchesController {
   /** Add or change a staff member. Only the owner can create admins. Audited. */
   @ApiBearerAuth() @Permit('staff.manage') @Post('staff')
   async upsertStaff(@CurrentUser() u: AuthUser, @Body() dto: StaffDto) {
-    if (dto.role === 'ADMIN' && u.role !== 'OWNER') throw new BadRequestException('Only the owner can add admins')
+    if ((dto.role === 'ADMIN' || dto.role === 'MANAGER') && u.role !== 'OWNER') throw new BadRequestException('Only the owner can add admins and branch managers')
+    if (u.role === 'MANAGER' && dto.branchId !== u.branchId) throw new ForbiddenException('A branch manager only manages staff at their own branch')
+    if (dto.role === 'MANAGER' && dto.extraBranchIds?.length) throw new BadRequestException('A branch manager runs exactly one branch')
     const branch = await this.prisma.branch.findUnique({ where: { id: dto.branchId } })
     if (!branch) throw new NotFoundException('Branch not found')
     const existing = await this.prisma.user.findUnique({ where: { phone: dto.phone } })

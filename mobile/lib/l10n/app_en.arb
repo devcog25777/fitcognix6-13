@@ -329,5 +329,17 @@
         "type": "int"
       }
     }
-  }
+  },
+  "roleManager": "Manager",
+  "navBranches": "Branches",
+  "brAll": "All branches",
+  "brScopeNote": "You see only your own branch.",
+  "brNetRevenue": "Net revenue",
+  "brMargin": "Margin",
+  "brActive": "Active members",
+  "brStaffToday": "Staff present today",
+  "brPendingTransfers": "Pending transfers",
+  "brFranchise": "Franchise",
+  "brCompany": "Company-owned",
+  "brLastMonth": "Last month"
 }

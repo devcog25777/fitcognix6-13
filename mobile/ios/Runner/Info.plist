@@ -13,7 +13,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Add before/after progress photos. They stay on your phone.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Reads your daily steps to show them on your dashboard.</string>
+	<string>Reads steps, sleep, resting heart rate and active energy (with your consent) for your readiness score and progress report.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>FitCognix does not write health data.</string>
 	<key>NSAppTransportSecurity</key>

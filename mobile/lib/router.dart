@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/app_state.dart';
 import 'features/auth/login_screen.dart';
+import 'features/branches/branches_screen.dart';
 import 'features/classes/classes_screen.dart';
 import 'features/coach/coach_screen.dart';
 import 'features/community/community_screen.dart';
@@ -63,6 +64,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (loc == '/login' || loc == '/onboarding') return '/today';
       if (loc == '/trainer') return s.role == AppRole.member ? '/more' : '/desk';
       if (loc == '/desk' && s.role == AppRole.member) return '/more';
+      if (loc == '/branches' && (s.role == AppRole.member || s.role == AppRole.trainer)) return '/more';
       return null;
     },
     routes: [
@@ -92,6 +94,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/form-check', parentNavigatorKey: _rootKey, builder: (c, s) => const FormCheckScreen()),
       GoRoute(path: '/trainer', parentNavigatorKey: _rootKey, redirect: (c, s) => '/desk'),
       GoRoute(path: '/settings', parentNavigatorKey: _rootKey, builder: (c, s) => const SettingsScreen()),
+      GoRoute(path: '/branches', parentNavigatorKey: _rootKey, builder: (c, s) => const BranchesScreen()),
     ],
   );
 });

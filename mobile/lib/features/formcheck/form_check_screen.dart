@@ -4,25 +4,28 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
-import '../../domain/rep_counter.dart';
+import '../../domain/form_engine.dart';
+import '../../state/app_controller.dart';
 import '../../widgets/ui.dart';
 
-/// Camera form check (preview): on-device ML Kit pose detection feeds the
-/// joint-angle [RepCounter]. Frames never leave the phone.
-class FormCheckScreen extends StatefulWidget {
+/// Camera form check: on-device ML Kit pose detection feeds the [FormTracker]
+/// (9 exercises, per-rep faults, plank hold timer). Frames never leave the phone;
+/// only the session summary is saved.
+class FormCheckScreen extends ConsumerStatefulWidget {
   const FormCheckScreen({super.key});
   @override
-  State<FormCheckScreen> createState() => _FormCheckScreenState();
+  ConsumerState<FormCheckScreen> createState() => _FormCheckScreenState();
 }
 
-class _FormCheckScreenState extends State<FormCheckScreen> with WidgetsBindingObserver {
-  FormMode _mode = FormMode.squat;
-  late RepCounter _counter = RepCounter(_mode);
+class _FormCheckScreenState extends ConsumerState<FormCheckScreen> with WidgetsBindingObserver {
+  String _mode = 'squat';
+  late FormTracker _counter = FormTracker(_mode);
   CameraController? _camera;
   PoseDetector? _detector;
   bool _busy = false;
@@ -112,14 +115,29 @@ class _FormCheckScreenState extends State<FormCheckScreen> with WidgetsBindingOb
       final lm = poses.isEmpty
           ? const <String, Pt>{}
           : {for (final e in poses.first.landmarks.entries) e.key.name: Pt(e.value.x, e.value.y, e.value.likelihood)};
-      final side = bestSide(lm);
-      final counted = side != null && _counter.update(side);
-      if (counted) HapticFeedback.mediumImpact();
-      setState(() => _seen = side != null);
+      final counted = _counter.update(bodyFromLandmarks(lm), DateTime.now().millisecondsSinceEpoch.toDouble());
+      if (counted) unawaited(HapticFeedback.mediumImpact());
+      setState(() => _seen = _counter.seen);
     } catch (e) {
       debugPrint('form check frame: $e');
     } finally {
       _busy = false;
+    }
+  }
+
+  Future<void> _save() async {
+    final sum = _counter.summary();
+    if (sum.reps == 0 && sum.holdS < 5) {
+      toast(context, 'Nothing to save yet.');
+      return;
+    }
+    try {
+      final saved = await ref.read(appProvider.notifier).saveFormSession(sum.toJson());
+      if (!mounted) return;
+      toast(context, saved ? 'Session saved — your trainer can see it.' : 'Sign in to share sessions with your trainer.');
+      if (saved) setState(_counter.reset);
+    } catch (e) {
+      if (mounted) toast(context, 'Could not save: $e');
     }
   }
 
@@ -132,14 +150,17 @@ class _FormCheckScreenState extends State<FormCheckScreen> with WidgetsBindingOb
       eyebrow: 'Preview',
       slivers: [
         Pad(
-          child: Seg<FormMode>(
-            value: _mode,
-            options: [(FormMode.squat, l.formSquat), (FormMode.pushup, l.formPushup)],
-            onChanged: (m) => setState(() {
-              _mode = m;
-              _counter = RepCounter(m);
-            }),
-          ),
+          child: Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final e in formExercises)
+              ChoiceChip(
+                label: Text(e.label),
+                selected: e.id == _mode,
+                onSelected: (_) => setState(() {
+                  _mode = e.id;
+                  _counter = FormTracker(e.id);
+                }),
+              ),
+          ]),
         ),
         Pad(
           child: FcCard(
@@ -172,8 +193,8 @@ class _FormCheckScreenState extends State<FormCheckScreen> with WidgetsBindingOb
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(color: FcColors.volt, borderRadius: BorderRadius.circular(14)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(l.formReps.toUpperCase(), style: context.tt.labelSmall?.copyWith(color: FcColors.voltInk)),
-                        Text('${_counter.reps}', key: const Key('rep-count'), style: AppTheme.display(size: 44, color: FcColors.voltInk, height: 1)),
+                        Text(_mode == 'plank' ? 'HOLD' : l.formReps.toUpperCase(), style: context.tt.labelSmall?.copyWith(color: FcColors.voltInk)),
+                        Text(_mode == 'plank' ? '${_counter.holdS.floor()}s' : '${_counter.reps}', key: const Key('rep-count'), style: AppTheme.display(size: 44, color: FcColors.voltInk, height: 1)),
                       ]),
                     ),
                   ),
@@ -207,8 +228,46 @@ class _FormCheckScreenState extends State<FormCheckScreen> with WidgetsBindingOb
             OutlinedButton(onPressed: () => setState(_counter.reset), child: const Icon(Icons.restart_alt)),
           ]),
         ),
+        Pad(child: _SummaryCard(tracker: _counter, onSave: _save)),
         Pad(child: Note(l.formPrivacy, kind: NoteKind.ok)),
       ],
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.tracker, required this.onSave});
+  final FormTracker tracker;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final sum = tracker.summary();
+    final hold = tracker.spec.id == 'plank';
+    final recent = tracker.records.reversed.take(5).toList();
+    return FcCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CardTitle(tracker.spec.label, icon: Icons.insights_outlined),
+        Text(
+          hold
+              ? '${sum.holdS}s in good form'
+              : '${sum.goodReps} of ${sum.reps} reps clean${sum.avgTempoS != null ? ' · ${sum.avgTempoS}s per rep' : ''}',
+          style: context.tt.titleMedium,
+        ),
+        if (sum.topFault != null) ...[
+          const Gap(4),
+          Text('Focus: ${faultCues[sum.topFault] ?? sum.topFault}', style: context.tt.bodySmall),
+        ],
+        for (final r in recent)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('Rep ${r.n} · ${r.durationS}s · ${r.deepest}° · ${r.fault ?? 'clean'}', style: context.tt.bodySmall),
+          ),
+        const Gap(10),
+        OutlinedButton.icon(onPressed: onSave, icon: const Icon(Icons.save_outlined), label: const Text('Save session')),
+        const Gap(6),
+        Text(tracker.spec.setup, style: context.tt.bodySmall),
+      ]),
     );
   }
 }

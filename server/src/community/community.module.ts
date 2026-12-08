@@ -4,6 +4,7 @@ import { IsDateString, IsInt, IsOptional, IsString, Length, Max, Min } from 'cla
 import { PrismaService } from '../common/prisma.service'
 import { branchScope, CurrentUser, Permit, requireMember, type AuthUser } from '../common/auth.decorators'
 import { DAY, dateOnly, istToday, isoDay } from '../common/util'
+import { EngagementController } from './engagement.controller'
 
 export class CreateChallengeDto {
   @IsString() @Length(3, 80) title: string
@@ -117,7 +118,7 @@ export class CommunityController {
     if (!e) throw new NotFoundException('Join the challenge first')
     const today = dateOnly(istToday())
     if (e.lastCheck && e.lastCheck.getTime() === today.getTime()) throw new BadRequestException('Already marked for today')
-    const row = await this.prisma.challengeEntry.update({ where: { challengeId_memberId: { challengeId: id, memberId } }, data: { doneDays: Math.min(e.challenge.days, e.doneDays + 1), lastCheck: today } })
+    const row = await this.prisma.challengeEntry.update({ where: { challengeId_memberId: { challengeId: id, memberId } }, data: { doneDays: Math.min(e.challenge.days, e.doneDays + 1), lastCheck: today, log: { push: today } } })
     const newBadges = await this.badges.evaluate(memberId)
     return { ...row, completed: row.doneDays >= e.challenge.days, newBadges }
   }
@@ -154,5 +155,5 @@ export class CommunityController {
 }
 
 @Global()
-@Module({ controllers: [CommunityController], providers: [BadgesService], exports: [BadgesService] })
+@Module({ controllers: [CommunityController, EngagementController], providers: [BadgesService], exports: [BadgesService] })
 export class CommunityModule {}

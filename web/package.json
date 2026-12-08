@@ -1,12 +1,16 @@
 {
   "name": "fitcognix-web",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --port 4173"
+    "preview": "vite preview --port 4173",
+    "test:form": "esbuild scripts/form-engine.test.ts --bundle --platform=node --outfile=node_modules/.cache/form-engine.test.cjs --log-level=error && node node_modules/.cache/form-engine.test.cjs",
+    "test:branches": "esbuild scripts/branch-ops.test.ts --bundle --platform=node --outfile=node_modules/.cache/branch-ops.test.cjs --log-level=error && node node_modules/.cache/branch-ops.test.cjs",
+    "test": "npm run test:form && npm run test:branches && npm run test:phase6",
+    "test:phase6": "esbuild scripts/phase6.test.ts --bundle --platform=node --outfile=node_modules/.cache/phase6.test.cjs --log-level=error && node node_modules/.cache/phase6.test.cjs"
   },
   "dependencies": {
     "lucide-react": "^0.460.0",

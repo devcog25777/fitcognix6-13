@@ -26,10 +26,15 @@ export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionConte
 
 /**
  * Branch filter for queries. OWNER sees every branch (or the one requested); ADMIN / FRONT_DESK see
- * their own plus any extra branches they were given; everyone else is pinned to their own.
+ * their own plus any extra branches they were given; a branch MANAGER and everyone else is pinned to
+ * their own branch — asking for another one is refused rather than silently narrowed.
  */
 export const branchScope = (u: AuthUser, requested?: string): { branchId?: string | { in: string[] } } => {
   if (u.role === 'OWNER') return requested && requested !== 'all' ? { branchId: requested } : {}
+  if (u.role === 'MANAGER') {
+    if (requested && requested !== 'all' && requested !== u.branchId) throw new ForbiddenException('A branch manager only sees their own branch')
+    return { branchId: u.branchId }
+  }
   const allowed = [u.branchId, ...(u.branches ?? [])]
   if (u.role === 'ADMIN' || u.role === 'FRONT_DESK') {
     if (requested && requested !== 'all') {

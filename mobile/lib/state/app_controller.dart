@@ -11,6 +11,8 @@ import '../data/local_store.dart';
 import '../data/models.dart';
 import '../data/seed.dart';
 import '../domain/food_photo.dart';
+import '../domain/live.dart' as live;
+import '../services/health_service.dart';
 import '../services/push.dart';
 import 'providers.dart';
 
@@ -249,6 +251,44 @@ class AppController extends Notifier<AppState?> {
   void addPhoto(ProgressPhoto p) => update((s) => s.photos.add(p));
   void removePhoto(String id) => update((s) => s.photos.removeWhere((p) => p.id == id));
   void setSteps(String date, int steps) => update((s) => s.steps[date] = steps);
+
+  /// Reads the last 14 days from Health Connect / Apple Health, keeps steps on the device and,
+  /// when signed in, uploads the days to the API (which checks health-data consent).
+  /// Returns the number of days read, or null when access was denied or unavailable.
+  Future<int?> syncDevice({int days = 14}) async {
+    final list = await HealthService().lastDays(days: days);
+    if (list == null) return null;
+    update((s) {
+      for (final d in list) {
+        if (d.steps != null) s.steps[d.date] = d.steps!;
+      }
+    });
+    if (isLive && list.isNotEmpty) {
+      await _api.consent('HEALTH_DATA', true);
+      await _api.syncWearables(HealthService.source, list.map((d) => d.toJson()).toList());
+    }
+    return list.length;
+  }
+
+  /// Join link for a booked online/hybrid class. From the API when signed in (it also marks
+  /// attendance); in the offline demo a Jitsi demo room.
+  Future<String> liveClassUrl(ClassSession c) async {
+    if (isLive) return '${(await _api.liveClass(c.id))['url']}';
+    final s = state!;
+    return live.joinUrl(live.liveDomain, 'FitCognix-Demo-${c.id}', displayName: s.profile.name, host: false, subject: c.title);
+  }
+
+  /// Saves a camera form-check summary (counts and the main fault only) to the API when signed in.
+  Future<bool> saveFormSession(Map<String, dynamic> summary) async {
+    if (!isLive) return false;
+    await _api.saveFormSession(summary);
+    return true;
+  }
+
+  /// Withdraws health-data consent; the API deletes synced device data with it.
+  Future<void> withdrawHealthConsent() async {
+    if (isLive) await _api.consent('HEALTH_DATA', false);
+  }
 
   // ---- classes ---------------------------------------------------------------------------
   /// Returns 'booked' | 'waitlisted' | 'cancelled' | 'promoted' for the snackbar.
@@ -525,6 +565,7 @@ class AppController extends Notifier<AppState?> {
       waitlist: [if (my == 'WAITLISTED') 'me'],
       room: '${j['room'] ?? ''}',
       startsAt: starts,
+      mode: '${j['mode'] ?? 'studio'}',
     );
   }
 }

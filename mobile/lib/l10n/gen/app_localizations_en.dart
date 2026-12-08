@@ -783,4 +783,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String ovBodyweight(int reps) {
     return 'Aim for $reps reps a set this time.';
   }
+
+  @override
+  String get roleManager => 'Manager';
+
+  @override
+  String get navBranches => 'Branches';
+
+  @override
+  String get brAll => 'All branches';
+
+  @override
+  String get brScopeNote => 'You see only your own branch.';
+
+  @override
+  String get brNetRevenue => 'Net revenue';
+
+  @override
+  String get brMargin => 'Margin';
+
+  @override
+  String get brActive => 'Active members';
+
+  @override
+  String get brStaffToday => 'Staff present today';
+
+  @override
+  String get brPendingTransfers => 'Pending transfers';
+
+  @override
+  String get brFranchise => 'Franchise';
+
+  @override
+  String get brCompany => 'Company-owned';
+
+  @override
+  String get brLastMonth => 'Last month';
 }

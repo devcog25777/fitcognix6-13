@@ -780,4 +780,40 @@ class AppLocalizationsHi extends AppLocalizations {
   String ovBodyweight(int reps) {
     return 'इस बार हर सेट में $reps रेप्स का लक्ष्य रखें।';
   }
+
+  @override
+  String get roleManager => 'मैनेजर';
+
+  @override
+  String get navBranches => 'शाखाएँ';
+
+  @override
+  String get brAll => 'सभी शाखाएँ';
+
+  @override
+  String get brScopeNote => 'आप केवल अपनी शाखा देखते हैं।';
+
+  @override
+  String get brNetRevenue => 'शुद्ध राजस्व';
+
+  @override
+  String get brMargin => 'मार्जिन';
+
+  @override
+  String get brActive => 'सक्रिय सदस्य';
+
+  @override
+  String get brStaffToday => 'आज उपस्थित स्टाफ';
+
+  @override
+  String get brPendingTransfers => 'लंबित ट्रांसफर';
+
+  @override
+  String get brFranchise => 'फ्रैंचाइज़ी';
+
+  @override
+  String get brCompany => 'कंपनी-स्वामित्व';
+
+  @override
+  String get brLastMonth => 'पिछला महीना';
 }

@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Area, AreaChart, Bar as RBar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AlertTriangle, CalendarClock, Download, FileSpreadsheet, IndianRupee, MessageCircle, UserPlus, Users } from 'lucide-react'
-import { useStore } from '../lib/store'
+import { Link } from 'react-router-dom'
+import { AlertTriangle, ArrowRight, CalendarClock, CalendarPlus, Download, FileSpreadsheet, FileText, IndianRupee, MessageCircle, UserPlus, Users } from 'lucide-react'
+import { useStore, update } from '../lib/store'
+import { useScope } from '../lib/scope'
+import { useT } from '../lib/i18n'
+import { CrossBranchTable, RevenueTrendChart } from '../components/CrossBranch'
+import { CouponsCard } from '../components/Coupons'
 import { Bar, ChartTip, PageHead, Seg, toast } from '../components/ui'
-import { BRANCHES, PLAN_BY_ID, TRAINERS } from '../data/seed'
-import { addDays, compactINR, daysBetween, downloadText, fmtDate, initials, iso, rng, rupees, sum, toCSV, today } from '../lib/util'
+import { PLAN_BY_ID, TRAINERS } from '../data/seed'
+import { addDays, compactINR, daysBetween, downloadExcel, downloadText, fmtDate, initials, iso, printDocument, reportHtml, rng, rupees, sum, toCSV, today } from '../lib/util'
 
 const BRANCH_FACTOR: Record<string, number> = { 'hbl-vid': 1, 'hbl-gok': 0.62, 'dwd-sap': 0.41 }
 const EXPENSES = [
@@ -14,12 +19,15 @@ const EXPENSES = [
 export default function Admin() {
   const roster = useStore((s) => s.roster)
   const classes = useStore((s) => s.classes)
-  const branchId = useStore((s) => s.branchId)
+  const scope = useScope()
+  const tr = useT()
+  const branchId = scope.branchId
+  const visible = scope.branches.map((b) => b.id)
   const [period, setPeriod] = useState<'monthly' | 'yearly'>('monthly')
   const t = today()
 
-  const members = useMemo(() => roster.filter((m) => branchId === 'all' || m.branchId === branchId), [roster, branchId])
-  const factor = branchId === 'all' ? sum(Object.values(BRANCH_FACTOR)) : BRANCH_FACTOR[branchId]
+  const members = useMemo(() => roster.filter((m) => (branchId === 'all' ? visible.includes(m.branchId) : m.branchId === branchId)), [roster, branchId, visible.join()])
+  const factor = branchId === 'all' ? sum(visible.map((b) => BRANCH_FACTOR[b] ?? 0.2)) : BRANCH_FACTOR[branchId] ?? 0.2
   const active = members.filter((m) => m.expires >= t)
   const newRegs = members.filter((m) => daysBetween(m.joined, t) <= 30)
   const expiring = members.filter((m) => m.expires >= t && daysBetween(t, m.expires) <= 14).sort((a, b) => a.expires.localeCompare(b.expires))
@@ -69,24 +77,42 @@ export default function Admin() {
   })
 
   const exportRows = () => members.map((m) => ({
-    member_id: m.id, name: m.name, phone: m.phone, branch: BRANCHES.find((b) => b.id === m.branchId)?.name, plan: PLAN_BY_ID[m.planId].name,
+    member_id: m.id, name: m.name, phone: m.phone, branch: scope.all.find((b) => b.id === m.branchId)?.name, plan: PLAN_BY_ID[m.planId].name,
     joined: m.joined, expires: m.expires, last_visit: m.lastVisit, visits_30d: m.visits30, due_inr: m.due,
   }))
-  const exportExcel = () => {
-    const rows = exportRows()
-    const head = Object.keys(rows[0]).map((k) => `<th>${k}</th>`).join('')
-    const body = rows.map((r) => `<tr>${Object.values(r).map((v) => `<td>${v ?? ''}</td>`).join('')}</tr>`).join('')
-    downloadText(`fitcognix-members-${t}.xls`, `<html><head><meta charset="utf-8"></head><body><table><tr>${head}</tr>${body}</table></body></html>`, 'application/vnd.ms-excel')
+  const exportExcel = () => downloadExcel(`fitcognix-members-${t}.xls`, exportRows(), 'Members')
+  /** One-page owner report: KPIs, revenue vs expenses, renewals due and dues — printed to PDF. */
+  const exportPdf = () => {
+    const kpis = [
+      { metric: 'Members', value: members.length }, { metric: 'Active memberships', value: active.length }, { metric: 'New in last 30 days', value: newRegs.length },
+      { metric: 'Revenue this month', value: rupees(thisMonth.revenue) }, { metric: 'Expenses this month', value: rupees(thisMonth.expenses) }, { metric: 'Profit this month', value: rupees(thisMonth.profit) },
+      { metric: 'Outstanding dues', value: rupees(sum(dues.map((m) => m.due))) }, { metric: 'Expiring in 14 days', value: expiring.length }, { metric: 'Inactive 14+ days', value: inactive.length },
+    ]
+    const rev = monthly.map((x) => ({ month: x.m, revenue: rupees(x.revenue), expenses: rupees(x.expenses), profit: rupees(x.profit) }))
+    const due = [...expiring, ...dues.filter((d) => !expiring.includes(d))].slice(0, 40).map((m) => ({ member: m.name, phone: m.phone, plan: PLAN_BY_ID[m.planId].name, expires: m.expires, due: m.due ? rupees(m.due) : '' }))
+    printDocument(`FitCognix report ${t}`, reportHtml('Studio report', `${branchName} · ${fmtDate(t, { day: 'numeric', month: 'long', year: 'numeric' })}`, kpis, ['value'])
+      + '<h2>Revenue vs expenses · 12 months</h2>' + reportHtml('', '', rev, ['revenue', 'expenses', 'profit']).replace(/^[\s\S]*?<table>/, '<table>')
+      + '<h2>Renewals and dues</h2>' + reportHtml('', '', due, ['due']).replace(/^[\s\S]*?<table>/, '<table>'))
+  }
+  const extend = (id: string, days: number) => {
+    update((s) => {
+      const m = s.roster.find((x) => x.id === id)
+      if (!m) return
+      m.expires = iso(addDays(m.expires, days))
+      if (id === 'me') s.membership = { ...s.membership, end: m.expires, extendedDays: (s.membership.extendedDays ?? 0) + days }
+    })
+    toast(`Extended by ${days} days`)
   }
 
   const revData = period === 'monthly' ? monthly : yearly
-  const branchName = branchId === 'all' ? 'All branches' : BRANCHES.find((b) => b.id === branchId)!.name
+  const branchName = branchId === 'all' ? 'All branches' : scope.all.find((b) => b.id === branchId)?.name ?? branchId
 
   return (
     <div>
-      <PageHead eyebrow={`Owner dashboard · ${branchName}`} title="Studio overview">
+      <PageHead eyebrow={`${scope.owner ? 'Owner dashboard' : `${tr('br.eyebrowManager')} · ${scope.actor}`} · ${branchName}`} title="Studio overview">
         <button className="btn" onClick={() => { downloadText(`fitcognix-members-${t}.csv`, toCSV(exportRows()), 'text/csv'); toast('CSV exported') }}><Download /> CSV</button>
         <button className="btn" onClick={() => { exportExcel(); toast('Excel exported') }}><FileSpreadsheet /> Excel</button>
+        <button className="btn" onClick={exportPdf}><FileText /> PDF</button>
       </PageHead>
 
       <div className="grid g12 mb">
@@ -107,6 +133,21 @@ export default function Admin() {
       </div>
 
       <div className="grid g12">
+        {scope.owner && branchId === 'all' && visible.length > 1 && (
+          <>
+            <div className="card flush span-8">
+              <div className="card-head" style={{ padding: '16px 18px 0' }}>
+                <div className="card-title">{tr('br.crossTitle')}</div>
+                <Link className="btn ghost sm" to="/branches">{tr('nav.branches')} <ArrowRight /></Link>
+              </div>
+              <CrossBranchTable branchIds={visible} />
+            </div>
+            <div className="card span-4">
+              <div className="card-head"><div className="card-title">{tr('br.trend')}</div></div>
+              <RevenueTrendChart branchIds={visible} height={250} />
+            </div>
+          </>
+        )}
         <div className="card span-8">
           <div className="card-head">
             <div className="card-title">Revenue vs expenses</div>
@@ -218,7 +259,7 @@ export default function Admin() {
           {inactive.slice(0, 7).map((m) => (
             <div key={m.id} className="list-item">
               <span className="avatar">{initials(m.name)}</span>
-              <div className="grow"><div className="h3">{m.name}</div><div className="small faint">{m.phone} · {BRANCHES.find((b) => b.id === m.branchId)?.name}</div></div>
+              <div className="grow"><div className="h3">{m.name}</div><div className="small faint">{m.phone} · {scope.all.find((b) => b.id === m.branchId)?.name}</div></div>
               <span className="tag bad">{daysBetween(m.lastVisit, t)} days</span>
               <button className="btn ghost sm" onClick={() => { navigator.clipboard?.writeText(`Namaskara ${m.name.split(' ')[0]}! We miss you at FitCognix. Your next session is on us — reply to book a slot with your coach.`); toast('Nudge message copied') }}><MessageCircle /> Nudge</button>
             </div>
@@ -231,9 +272,11 @@ export default function Admin() {
               <span className="avatar">{initials(m.name)}</span>
               <div className="grow"><div className="h3">{m.name}</div><div className="small faint">{PLAN_BY_ID[m.planId].name} · expires {fmtDate(m.expires)}</div></div>
               {m.due > 0 ? <span className="tag bad">Due {rupees(m.due)}</span> : <span className="tag warn">{daysBetween(t, m.expires) === 0 ? 'Expires today' : `${daysBetween(t, m.expires)} days left`}</span>}
+              {m.due === 0 && <button className="btn ghost sm" title="Goodwill / medical extension" onClick={() => extend(m.id, 7)}><CalendarPlus /> +7d</button>}
             </div>
           ))}
         </div>
+        <CouponsCard />
       </div>
     </div>
   )

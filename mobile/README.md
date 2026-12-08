@@ -48,6 +48,7 @@ Optional native setup:
 | Community | Challenges, leaderboard, badges | `/challenges`, `/leaderboard`, `/badges` |
 | Form check | On-device ML Kit pose → squat / push-up rep counter and cues (preview) | none — frames never leave the phone |
 | Settings | Language (ARB l10n), theme (dark / light / system), server, data source, role (demo), Health Connect / Apple Health steps, sign out | `PATCH /members/me` |
+| **Branches** (Phase 5) | From More for manager / admin / owner: last month's net revenue, EBITDA margin, active members, staff present and pending transfers. The owner switches between every branch and the network total; a branch manager sees only their own branch | `GET /analytics/branches` (server-scoped) |
 | **Desk** (trainer mode) | Shown as a tab for trainer / admin / owner: assigned members (attention-first: inactive 7+ days, expiring), safety-flagged questions, assign programme, approve / send back AI plans, QR check-in scanner, session log | `GET /trainers/me/members`, `/trainers/me/flags`, `PATCH /ai/plans/:id/review`, `POST /attendance/checkin`, `POST /trainers/sessions` |
 
 **Safety.** The coach never diagnoses or prescribes. Every question is screened on the device (`lib/domain/safety.dart`, mirroring the server) for chest pain, fainting, pregnancy, diabetes medication, heart/BP, injury, under-18 and disordered eating in all three languages; flagged answers carry a doctor/trainer note, and AI plans stay "pending" until a trainer approves them.
@@ -73,11 +74,13 @@ lib/
 
 ## Tests
 
-`flutter test` runs 30 tests:
+`flutter test` runs the suites below:
 - `domain_test.dart` — rep counter, side selection, BMI / calorie / Navy / GST maths, safety red flags in en/hi/kn, server URL normalisation
 - `api_test.dart` — OTP flow and bearer token, AI gateway request shape, offline vs server errors (fake dio adapter)
 - `controller_test.dart` — booking / waitlist / promotion, food, water, body and workout logs, plan review, sign-out
 - `trainer_test.dart` — member QR parsing, demo check-in, `/trainers/me/members` mapping, state JSON round trip
+- `branch_ops_test.dart` — branch visibility by role, payslip (PF / ESI / Karnataka PT), transfer quotes, GSTIN checksum, network totals (same maths as web and server)
+- `community_test.dart` — Phase 6 rules from `lib/domain/community.dart`: RSVP and waitlist promotion, per-side unread counts, broadcast segments, challenge check-off, under-18 guardian and AI-diet rules, diet-plan safety, story publishing (same rules as web and server). Phase 6 screens are web-first; the phone app mirrors the rules so its screens can follow.
 - `widget_test.dart` — login → demo, trainer Desk tab, language + theme switching, and every screen rendered in en/hi/kn × dark/light with no layout errors
 
 ## CI

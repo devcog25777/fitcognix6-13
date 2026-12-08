@@ -1,6 +1,7 @@
 import 'models.dart';
 
-enum AppRole { member, trainer, admin, owner }
+/// `manager` runs one branch (Phase 5); `admin` doubles as the owner in the offline demo.
+enum AppRole { member, trainer, manager, admin, owner }
 
 enum DataSource { demo, live }
 

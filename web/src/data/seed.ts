@@ -1,3 +1,5 @@
+import { LIBRARY } from './library'
+import { SCAN_WEEKS } from './community'
 import type { Branch, ClassSession, MealLog, Plan, RosterMember, State, Trainer, WorkoutLog, BodyEntry, Payment } from '../lib/types'
 import { addDays, iso, rng, weekdayIdx } from '../lib/util'
 import { PROG_BY_ID, type Goal } from './programmes'
@@ -36,7 +38,7 @@ const GOALS: Goal[] = ['fat_loss', 'weight_gain', 'strength', 'bodybuilding', 't
 function makeRoster(now: Date): RosterMember[] {
   const r = rng(77)
   const out: RosterMember[] = []
-  for (let n = 0; n < 148; n++) {
+  for (let n = 0; n < 860; n++) {
     const female = r() < 0.42
     const first = (female ? FIRST_F : FIRST_M)[Math.floor(r() * (female ? FIRST_F.length : FIRST_M.length))]
     const last = LAST[Math.floor(r() * LAST.length)]
@@ -164,6 +166,7 @@ function makeBody(now: Date): BodyEntry[] {
       date: iso(d), weightKg: w,
       waistCm: Math.round((98 - n * 0.75) * 10) / 10, neckCm: 39, hipCm: Math.round((104 - n * 0.4) * 10) / 10,
       chestCm: Math.round((104 - n * 0.3) * 10) / 10, armCm: Math.round((35 + n * 0.08) * 10) / 10, thighCm: Math.round((60 - n * 0.25) * 10) / 10,
+      ...SCAN_WEEKS[n],
     })
   })
   return out
@@ -177,9 +180,12 @@ function makePayments(now: Date): Payment[] {
   ]
 }
 
+const LIVE_MODES: Record<string, 'online' | 'hybrid'> = { c7: 'hybrid', c15: 'online', c16: 'online', c18: 'hybrid', c23: 'hybrid' }
+/** Online/hybrid classes in the demo timetable (also used to backfill older saves). */
+export const withLiveModes = (cs: ClassSession[]) => cs.map((c) => (LIVE_MODES[c.id] && !c.mode ? { ...c, mode: LIVE_MODES[c.id] } : c))
+
 export function createSeed(): State {
   const now = new Date()
-  const t = iso(now)
   return {
     version: 4,
     role: 'member',
@@ -195,9 +201,12 @@ export function createSeed(): State {
     },
     workouts: makeWorkouts(now),
     meals: makeMeals(now),
-    water: { [t]: 5, [iso(addDays(now, -1))]: 9, [iso(addDays(now, -2))]: 10 },
+    water: Object.fromEntries(Array.from({ length: 35 }, (_, n) => [iso(addDays(now, -n)), n === 0 ? 5 : [9, 10, 8, 10, 7, 9, 10][n % 7]])),
+    readiness: Array.from({ length: 6 }, (_, n) => ({ date: iso(addDays(now, -n - 1)), sleepH: [7, 6.5, 7.5, 8, 6, 7][n], soreness: [3, 2, 2, 3, 4, 2][n], energy: [4, 3, 4, 4, 3, 4][n], stress: [2, 3, 2, 2, 3, 2][n] })),
+    reports: [],
+    library: structuredClone(LIBRARY),
     body: makeBody(now),
-    classes: makeClasses().map((c) => (c.id === 'c7' || c.id === 'c13' ? { ...c, booked: [...c.booked, 'me'] } : c)),
+    classes: withLiveModes(makeClasses()).map((c) => (c.id === 'c7' || c.id === 'c13' ? { ...c, booked: [...c.booked, 'me'] } : c)),
     membership: { planId: 'm3', start: iso(addDays(now, -74)), end: iso(addDays(now, 16)), status: 'active', ptLeft: 5 },
     payments: makePayments(now),
     roster: makeRoster(now),

@@ -35,7 +35,7 @@ export function buildOpenApi(app: INestApplication): OpenAPIObject {
       'Members, trainers and front office for FitCognix studios (Hubballi–Dharwad). ' +
         'Auth: POST /api/auth/otp/request then /api/auth/otp/verify → Bearer token. Money is in paise; dates are IST calendar days (YYYY-MM-DD).',
     )
-    .setVersion(process.env.npm_package_version ?? '0.5.0')
+    .setVersion(process.env.npm_package_version ?? '0.6.0')
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
     .addServer('http://localhost:3000', 'Local')
     .build()

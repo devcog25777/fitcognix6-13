@@ -103,7 +103,14 @@ function offlineAnswer(lang: Lang, question: string) {
 
 export interface AskResult { text: string; provider: string; model: string; attempts: Attempt[]; offline: boolean }
 
+/** Thrown when the member has withdrawn AI-processing consent (Phase 6 privacy centre). */
+export class AiConsentOff extends Error {
+  constructor() { super('AI processing is switched off in Settings → Privacy centre.') }
+}
+export const aiConsented = (s: State) => s.consents?.ai.granted !== false
+
 export async function ask(task: Task, s: State, messages: ChatMessage[], opts: { maxTokens?: number; temperature?: number } = {}): Promise<AskResult> {
+  if (!aiConsented(s)) throw new AiConsentOff()
   const sys: ChatMessage = { role: 'system', content: systemPrompt(s.lang, memberContext(s)) }
   try {
     const r = await complete({ task, messages: [sys, ...messages], ...opts })

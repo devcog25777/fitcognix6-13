@@ -20,6 +20,9 @@ export class MetricDto {
   @IsOptional() @IsNumber() @Min(50) @Max(200) chestCm?: number
   @IsOptional() @IsNumber() @Min(15) @Max(70) armCm?: number
   @IsOptional() @IsNumber() @Min(30) @Max(100) thighCm?: number
+  /** Phase 6: from a body-composition scan, only when measured */
+  @IsOptional() @IsNumber() @Min(10) @Max(90) muscleKg?: number
+  @IsOptional() @IsNumber() @Min(1) @Max(59) visceralFat?: number
 }
 
 export class PhotoMetaDto {
@@ -42,6 +45,7 @@ export class ProgressService {
   async addMetric(memberId: string, dto: MetricDto) {
     const m = await this.prisma.memberProfile.findUniqueOrThrow({ where: { id: memberId } })
     const bf = dto.waistCm && dto.neckCm ? navyBodyFat(m.gender, m.heightCm, dto.waistCm, dto.neckCm, dto.hipCm) : null
+    if (dto.muscleKg != null && dto.muscleKg >= dto.weightKg) throw new BadRequestException('Muscle mass must be below body weight')
     const date = dateOnly(dto.date)
     const data = { ...dto, date, bmi: bmi(dto.weightKg, m.heightCm), bodyFatPct: bf && bf > 2 && bf < 70 ? Math.round(bf * 10) / 10 : null }
     return this.prisma.bodyMetric.upsert({ where: { memberId_date: { memberId, date } }, create: { ...data, memberId }, update: data })
@@ -57,9 +61,14 @@ export class ProgressService {
     if (!last) return { entries: 0 }
     const b = bmi(last.weightKg, m.heightCm)
     const lastBf = [...rows].reverse().find((r) => r.bodyFatPct != null)?.bodyFatPct ?? null
+    // Phase 6: body-composition scans are optional — report them only when measured
+    const scans = rows.filter((r) => r.muscleKg != null || r.visceralFat != null)
+    const lastScan = scans[scans.length - 1]
     return {
       entries: rows.length, startWeightKg: first.weightKg, currentWeightKg: last.weightKg, changeKg: Math.round((last.weightKg - first.weightKg) * 10) / 10,
       bmi: b, bmiBand: bmiBand(b), bodyFatPct: lastBf, leanMassKg: lastBf != null ? Math.round(last.weightKg * (1 - lastBf / 100) * 10) / 10 : null, since: first.date,
+      scans: scans.length, muscleKg: lastScan?.muscleKg ?? null, visceralFat: lastScan?.visceralFat ?? null, scannedOn: lastScan?.date ?? null,
+      muscleChangeKg: scans.length > 1 && scans[0].muscleKg != null && lastScan?.muscleKg != null ? Math.round((lastScan.muscleKg - scans[0].muscleKg) * 10) / 10 : null,
     }
   }
 

@@ -104,9 +104,13 @@ List<RosterMember> makeRoster([DateTime? clock]) {
   return out;
 }
 
+/// Online/hybrid slots in the demo timetable (same as web/src/data/seed.ts).
+const _liveModes = {'c7': 'hybrid', 'c15': 'online', 'c16': 'online', 'c18': 'hybrid', 'c23': 'hybrid'};
+
 ClassSession _c(String id, String type, String title, String trainerId, int weekday, String time, int minutes, int capacity, int filled, String room) => ClassSession(
       id: id, type: type, title: title, trainerId: trainerId, weekday: weekday, time: time, minutes: minutes, capacity: capacity,
       booked: List.generate(filled, (k) => 'm${1001 + ((k * 7 + weekday * 3) % 140)}'), waitlist: [], room: room,
+      mode: _liveModes[id] ?? 'studio',
     );
 
 List<ClassSession> makeClasses() => [

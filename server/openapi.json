@@ -1389,6 +1389,34 @@
         ]
       }
     },
+    "/api/classes/{id}/live": {
+      "get": {
+        "operationId": "Classes_live",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classes"
+        ]
+      }
+    },
     "/api/classes/{id}/roster": {
       "get": {
         "operationId": "Classes_roster",
@@ -1909,6 +1937,34 @@
     "/api/payments/{id}/invoice.html": {
       "get": {
         "operationId": "Payments_invoiceHtml",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/payments/{id}/invoice.pdf": {
+      "get": {
+        "operationId": "Payments_invoicePdf",
         "parameters": [
           {
             "name": "id",
@@ -3699,12 +3755,1285 @@
           "reports"
         ]
       }
+    },
+    "/api/insights": {
+      "get": {
+        "operationId": "Insights_get",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/insights/overload": {
+      "get": {
+        "operationId": "Insights_overload",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/insights/checkin": {
+      "post": {
+        "operationId": "Insights_checkin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckinDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/insights/checkins": {
+      "get": {
+        "operationId": "Insights_checkins",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/insights/report": {
+      "post": {
+        "operationId": "Insights_report",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/library": {
+      "get": {
+        "operationId": "Library_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "goal",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "diet",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "library"
+        ]
+      },
+      "post": {
+        "operationId": "Library_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/{id}": {
+      "get": {
+        "operationId": "Library_one",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "library"
+        ]
+      },
+      "patch": {
+        "operationId": "Library_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "library"
+        ]
+      },
+      "delete": {
+        "operationId": "Library_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/from-plan/{aiPlanId}": {
+      "post": {
+        "operationId": "Library_fromPlan",
+        "parameters": [
+          {
+            "name": "aiPlanId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FromPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/{id}/assign": {
+      "post": {
+        "operationId": "Library_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/wearables/sync": {
+      "post": {
+        "operationId": "Wearables_sync",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "wearables"
+        ]
+      }
+    },
+    "/api/wearables": {
+      "get": {
+        "operationId": "Wearables_list",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "wearables"
+        ]
+      },
+      "delete": {
+        "operationId": "Wearables_erase",
+        "parameters": [
+          {
+            "name": "source",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "wearables"
+        ]
+      }
+    },
+    "/api/form-sessions": {
+      "post": {
+        "operationId": "FormCheck_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "form-check"
+        ]
+      },
+      "get": {
+        "operationId": "FormCheck_list",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "form-check"
+        ]
+      }
+    },
+    "/api/franchise/applications": {
+      "get": {
+        "operationId": "Onboarding_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "franchise onboarding"
+        ]
+      },
+      "post": {
+        "operationId": "Onboarding_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "franchise onboarding"
+        ]
+      }
+    },
+    "/api/franchise/applications/{id}/steps": {
+      "patch": {
+        "operationId": "Onboarding_step",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "franchise onboarding"
+        ]
+      }
+    },
+    "/api/franchise/applications/{id}/go-live": {
+      "post": {
+        "operationId": "Onboarding_goLive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoLiveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "franchise onboarding"
+        ]
+      }
+    },
+    "/api/staff/attendance": {
+      "get": {
+        "operationId": "Payroll_roll",
+        "parameters": [
+          {
+            "name": "branch",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      },
+      "post": {
+        "operationId": "Payroll_mark",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      }
+    },
+    "/api/staff/attendance/me": {
+      "post": {
+        "operationId": "Payroll_self",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      }
+    },
+    "/api/staff/{userId}/contract": {
+      "put": {
+        "operationId": "Payroll_contract",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      }
+    },
+    "/api/payroll/runs": {
+      "post": {
+        "operationId": "Payroll_run",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      },
+      "get": {
+        "operationId": "Payroll_runs",
+        "parameters": [
+          {
+            "name": "branch",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      }
+    },
+    "/api/payroll/runs/{id}": {
+      "get": {
+        "operationId": "Payroll_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      }
+    },
+    "/api/payroll/runs/{id}/approve": {
+      "post": {
+        "operationId": "Payroll_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      }
+    },
+    "/api/payroll/runs/{id}/paid": {
+      "post": {
+        "operationId": "Payroll_paid",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      }
+    },
+    "/api/payroll/runs/{id}/export": {
+      "get": {
+        "operationId": "Payroll_export",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      }
+    },
+    "/api/payroll/payslips/{id}.pdf": {
+      "get": {
+        "operationId": "Payroll_payslipPdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff & payroll"
+        ]
+      }
+    },
+    "/api/transfers/quote": {
+      "get": {
+        "operationId": "Transfers_quote",
+        "parameters": [
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "keepAllDays",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "member transfers"
+        ]
+      }
+    },
+    "/api/transfers": {
+      "post": {
+        "operationId": "Transfers_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "member transfers"
+        ]
+      },
+      "get": {
+        "operationId": "Transfers_list",
+        "parameters": [
+          {
+            "name": "branch",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "member transfers"
+        ]
+      }
+    },
+    "/api/transfers/mine": {
+      "get": {
+        "operationId": "Transfers_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "member transfers"
+        ]
+      }
+    },
+    "/api/transfers/{id}/decide": {
+      "post": {
+        "operationId": "Transfers_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "member transfers"
+        ]
+      }
+    },
+    "/api/transfers/{id}/cancel": {
+      "post": {
+        "operationId": "Transfers_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "member transfers"
+        ]
+      }
+    },
+    "/api/branches/{id}/pnl": {
+      "get": {
+        "operationId": "Analytics_pnl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "branch analytics"
+        ]
+      }
+    },
+    "/api/analytics/branches": {
+      "get": {
+        "operationId": "Analytics_branches",
+        "parameters": [
+          {
+            "name": "branch",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "branch analytics"
+        ]
+      }
+    },
+    "/api/analytics/branches/rebuild": {
+      "post": {
+        "operationId": "Analytics_rebuild",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "branch analytics"
+        ]
+      }
+    },
+    "/api/analytics/branches/export": {
+      "get": {
+        "operationId": "Analytics_export",
+        "parameters": [
+          {
+            "name": "branch",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "branch analytics"
+        ]
+      }
     }
   },
   "info": {
     "title": "FitCognix API",
     "description": "Members, trainers and front office for FitCognix studios (Hubballi–Dharwad). Auth: POST /api/auth/otp/request then /api/auth/otp/verify → Bearer token. Money is in paise; dates are IST calendar days (YYYY-MM-DD).",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "contact": {}
   },
   "tags": [],
@@ -3934,6 +5263,7 @@
             "enum": [
               "TRAINER",
               "FRONT_DESK",
+              "MANAGER",
               "ADMIN",
               "MEMBER"
             ]
@@ -4410,6 +5740,14 @@
           },
           "branchId": {
             "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "studio",
+              "online",
+              "hybrid"
+            ]
           }
         },
         "required": [
@@ -4425,19 +5763,32 @@
       "MarkDto": {
         "type": "object",
         "properties": {
-          "memberId": {
+          "userId": {
             "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "/^\\d{4}-\\d{2}-\\d{2}$/"
           },
           "status": {
             "type": "string",
             "enum": [
-              "ATTENDED",
-              "NO_SHOW"
+              "PRESENT",
+              "ABSENT",
+              "LEAVE",
+              "HALF_DAY",
+              "WEEK_OFF"
             ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200
           }
         },
         "required": [
-          "memberId",
+          "userId",
+          "date",
           "status"
         ]
       },
@@ -4459,61 +5810,84 @@
       "TemplateDto": {
         "type": "object",
         "properties": {
-          "trainerId": {
-            "type": "string"
-          },
-          "type": {
+          "kind": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 30
+            "enum": [
+              "workout",
+              "diet"
+            ]
           },
           "title": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 80
+            "minLength": 4,
+            "maxLength": 120
           },
-          "room": {
+          "summary": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 40
+            "minLength": 0,
+            "maxLength": 280
           },
-          "weekday": {
-            "type": "number",
-            "description": "0 = Monday … 6 = Sunday",
-            "minimum": 0,
-            "maximum": 6
-          },
-          "time": {
+          "goals": {
             "type": "string",
-            "description": "HH:mm in Asia/Kolkata",
-            "pattern": "/^([01]\\d|2[0-3]):[0-5]\\d$/"
+            "enum": [
+              "FAT_LOSS",
+              "WEIGHT_GAIN",
+              "STRENGTH",
+              "BODYBUILDING",
+              "TRANSFORMATION",
+              "GENERAL"
+            ],
+            "minItems": 1
           },
-          "minutes": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ]
+          },
+          "diet": {
+            "type": "string",
+            "enum": [
+              "VEGAN",
+              "VEG",
+              "EGG",
+              "NONVEG"
+            ]
+          },
+          "kcal": {
             "type": "number",
-            "minimum": 15,
-            "maximum": 180
+            "minimum": 1200,
+            "maximum": 6000
           },
-          "capacity": {
+          "daysPerWeek": {
             "type": "number",
             "minimum": 1,
-            "maximum": 100
+            "maximum": 7
           },
-          "branchId": {
-            "type": "string"
+          "content": {
+            "type": "string",
+            "minLength": 40
           },
-          "active": {
-            "type": "boolean"
+          "tags": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allBranches": {
+            "type": "boolean",
+            "description": "Share with every branch (owner / admin only)"
           }
         },
         "required": [
-          "trainerId",
-          "type",
+          "kind",
           "title",
-          "room",
-          "weekday",
-          "time",
-          "minutes",
-          "capacity"
+          "goals",
+          "level",
+          "content"
         ]
       },
       "QuoteDto": {
@@ -4698,18 +6072,40 @@
       "CheckinDto": {
         "type": "object",
         "properties": {
-          "qr": {
-            "type": "string",
-            "description": "Member card QR: FCX:<memberCode>:<validTill YYYY-MM-DD>",
-            "pattern": "/^FCX:[A-Z0-9-]+:\\d{4}-\\d{2}-\\d{2}$/"
+          "date": {
+            "type": "string"
           },
-          "branchId": {
+          "sleepH": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 14
+          },
+          "soreness": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "energy": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "stress": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "note": {
             "type": "string",
-            "description": "Branch where the scan happens (defaults to the staff member's branch)."
+            "minLength": 0,
+            "maxLength": 280
           }
         },
         "required": [
-          "qr"
+          "sleepH",
+          "soreness",
+          "energy",
+          "stress"
         ]
       },
       "SelfCheckinDto": {
@@ -5155,6 +6551,432 @@
           "month",
           "category",
           "amountPaise"
+        ]
+      },
+      "ReportDto": {
+        "type": "object",
+        "properties": {
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "kn"
+            ]
+          }
+        }
+      },
+      "FromPlanDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 120
+          },
+          "goals": {
+            "type": "string",
+            "enum": [
+              "FAT_LOSS",
+              "WEIGHT_GAIN",
+              "STRENGTH",
+              "BODYBUILDING",
+              "TRANSFORMATION",
+              "GENERAL"
+            ],
+            "minItems": 1
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ]
+          }
+        }
+      },
+      "UpdateTemplateDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 280
+          },
+          "goals": {
+            "type": "string",
+            "enum": [
+              "FAT_LOSS",
+              "WEIGHT_GAIN",
+              "STRENGTH",
+              "BODYBUILDING",
+              "TRANSFORMATION",
+              "GENERAL"
+            ],
+            "minItems": 1
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ]
+          },
+          "diet": {
+            "type": "string",
+            "enum": [
+              "VEGAN",
+              "VEG",
+              "EGG",
+              "NONVEG"
+            ]
+          },
+          "kcal": {
+            "type": "number",
+            "minimum": 1200,
+            "maximum": 6000
+          },
+          "daysPerWeek": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "content": {
+            "type": "string",
+            "minLength": 40
+          },
+          "tags": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AssignDto": {
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "memberId"
+        ]
+      },
+      "WearableDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "sleepMinutes": {
+            "type": "number",
+            "description": "sleep for the night that ended on `date`",
+            "minimum": 0,
+            "maximum": 1080
+          },
+          "restingHr": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 220
+          },
+          "activeKcal": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "date"
+        ]
+      },
+      "SyncDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "health_connect",
+              "apple_health",
+              "file",
+              "manual"
+            ]
+          },
+          "days": {
+            "minItems": 1,
+            "maxItems": 90,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WearableDayDto"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "days"
+        ]
+      },
+      "FormSessionDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "exercise": {
+            "type": "string",
+            "enum": [
+              "squat",
+              "pushup",
+              "lunge",
+              "rdl",
+              "press",
+              "curl",
+              "lateral",
+              "bridge",
+              "plank"
+            ]
+          },
+          "reps": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "goodReps": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "avgTempoS": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+          },
+          "holdS": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3600
+          },
+          "topFault": {
+            "type": "string",
+            "enum": [
+              "depth",
+              "tempo",
+              "chest",
+              "hips",
+              "torso",
+              "knees",
+              "arch",
+              "lockout",
+              "swing",
+              "high",
+              "pause",
+              "sag",
+              "pike"
+            ],
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "exercise",
+          "reps",
+          "goodReps"
+        ]
+      },
+      "ApplicationDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "/^[A-Z0-9]{2,6}$/"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "city": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "address": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 200
+          },
+          "partnerName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "partnerPhone": {
+            "type": "string",
+            "pattern": "/^\\+91[6-9]\\d{9}$/"
+          },
+          "gstin": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "COMPANY",
+              "FRANCHISE"
+            ]
+          },
+          "royaltyPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 25
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "city",
+          "address",
+          "partnerName",
+          "partnerPhone",
+          "gstin"
+        ]
+      },
+      "StepDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "loi",
+              "kyc",
+              "gstin",
+              "agreement",
+              "fitout",
+              "staff",
+              "plans"
+            ]
+          },
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "step",
+          "done"
+        ]
+      },
+      "GoLiveDto": {
+        "type": "object",
+        "properties": {
+          "priceFactor": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 2
+          }
+        }
+      },
+      "ContractDto": {
+        "type": "object",
+        "properties": {
+          "designation": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "basicPaise": {
+            "type": "number",
+            "minimum": 0
+          },
+          "allowancesPaise": {
+            "type": "number",
+            "minimum": 0
+          },
+          "ptRatePaise": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pfEnrolled": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "designation",
+          "basicPaise"
+        ]
+      },
+      "RunDto": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "pattern": "/^\\d{4}-\\d{2}$/"
+          }
+        },
+        "required": [
+          "branchId",
+          "month"
+        ]
+      },
+      "TransferDto": {
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "type": "string",
+            "description": "Staff only; members transfer themselves"
+          },
+          "toBranchId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200
+          },
+          "keepAllDays": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "toBranchId"
+        ]
+      },
+      "DecideDto": {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "approve"
         ]
       }
     }

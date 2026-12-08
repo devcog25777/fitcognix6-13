@@ -4,7 +4,8 @@ import { ArrowUp, ClipboardCheck, Cpu, Loader2, Mic, MicOff, ShieldAlert, Trash2
 import { getState, useStore, update } from '../lib/store'
 import { SPEECH_LOCALE, useT } from '../lib/i18n'
 import { PageHead, Seg, toast } from '../components/ui'
-import { analysisPrompt, ask, dietPlanPrompt, weekStats, workoutPlanPrompt, type AskResult } from '../ai/coach'
+import { AiConsentOff, aiConsented, analysisPrompt, ask, dietPlanPrompt, weekStats, workoutPlanPrompt, type AskResult } from '../ai/coach'
+import { aiDietAllowed, dietPlanVisible } from '../lib/community'
 import { detectRedFlags, FLAG_LABEL, safetyNote, type RedFlag } from '../ai/safety'
 import { PROVIDER_BY_ID } from '../ai/providers'
 import { fmtDate, today, uid } from '../lib/util'
@@ -95,7 +96,7 @@ function Chat() {
       update((s) => { s.chat.push({ role: 'assistant', text, ts: new Date().toISOString(), provider: `${r.provider}${r.offline ? '' : ' · ' + r.model}`, flags: note ? flags : undefined }) })
       if (voice) speak(r.text, SPEECH_LOCALE[lang])
     } catch (e) {
-      update((s) => { s.chat.push({ role: 'assistant', text: `Could not reach any AI provider. ${(e as Error).message}`, ts: new Date().toISOString(), provider: 'error' }) })
+      update((s) => { s.chat.push({ role: 'assistant', text: e instanceof AiConsentOff ? e.message : `Could not reach any AI provider. ${(e as Error).message}`, ts: new Date().toISOString(), provider: 'error' }) })
     } finally {
       setBusy(false)
     }
@@ -147,15 +148,18 @@ function Chat() {
 }
 
 function Plans() {
+  const t = useT()
   const profile = useStore((s) => s.profile)
   const plans = useStore((s) => s.aiPlans)
   const [kind, setKind] = useState<'workout' | 'diet'>('workout')
   const [w, setW] = useState({ days: 4, minutes: 60, equipment: 'full gym', focus: '' })
   const [d, setD] = useState({ kcal: profile.targetKcal, protein: profile.targetProtein, diet: profile.diet === 'nonveg' ? 'non-veg' : profile.diet === 'egg' ? 'eggetarian' : profile.diet === 'vegan' ? 'vegan' : 'vegetarian', budget: '₹250' })
   const [busy, setBusy] = useState(false)
-  const mine = plans.filter((p) => p.memberId === 'me').slice().reverse()
+  const mine = plans.filter((p) => p.memberId === 'me' && (p.kind !== 'diet' || dietPlanVisible(profile, p))).slice().reverse()
+  const dietBlocked = kind === 'diet' && !aiDietAllowed(profile)
 
   const run = async () => {
+    if (dietBlocked) return
     setBusy(true)
     try {
       const s = getState()
@@ -168,6 +172,8 @@ function Plans() {
         })
       })
       toast('Draft saved · waiting for trainer review')
+    } catch (e) {
+      toast((e as Error).message)
     } finally {
       setBusy(false)
     }
@@ -194,7 +200,8 @@ function Plans() {
             <label className="field"><span className="label">Daily budget</span><input className="input" value={d.budget} onChange={(e) => setD({ ...d, budget: e.target.value })} /></label>
           </div>
         )}
-        <button className="btn primary block lg mt" disabled={busy} onClick={run}>{busy ? <><Loader2 className="spin" /> Writing draft…</> : 'Generate draft'}</button>
+        {dietBlocked && <div className="note warn mt"><ShieldAlert /><div>{t('onb.minorNote')}</div></div>}
+        <button className="btn primary block lg mt" disabled={busy || dietBlocked} onClick={run}>{busy ? <><Loader2 className="spin" /> Writing draft…</> : 'Generate draft'}</button>
         <p className="small faint mt-s">Every AI plan is a draft until {profile.trainerId === 't-kiran' ? 'Kiran' : 'your trainer'} approves it.</p>
       </div>
       <div className="span-8 stack">
@@ -223,6 +230,8 @@ function Review() {
     setBusy(true)
     try {
       setRes(await ask('plan', getState(), [{ role: 'user', content: analysisPrompt(stats, state.profile.targetKcal, state.profile.targetProtein) }], { maxTokens: 600 }))
+    } catch (e) {
+      toast((e as Error).message)
     } finally {
       setBusy(false)
     }
@@ -249,13 +258,16 @@ function Review() {
 }
 
 export default function Coach() {
+  const t = useT()
   const [tab, setTab] = useState<Tab>('chat')
+  const aiOn = useStore((s) => aiConsented(s))
   return (
     <div>
       <PageHead eyebrow="EN · हिन्दी · ಕನ್ನಡ" title="Coach">
         <Seg<Tab> value={tab} onChange={setTab} options={[{ v: 'chat', label: 'Chat' }, { v: 'plans', label: 'Plan generator' }, { v: 'review', label: 'Weekly review' }]} />
         <Link to="/settings/ai" className="btn ghost sm"><Cpu /> Providers</Link>
       </PageHead>
+      {!aiOn && <div className="note warn mb"><ShieldAlert /><div>{t('priv.aiOff')} <Link to="/settings" style={{ textDecoration: 'underline' }}>Change</Link> · You can still message your trainer in <Link to="/messages" style={{ textDecoration: 'underline' }}>Messages</Link>.</div></div>}
       {tab === 'chat' && <Chat />}
       {tab === 'plans' && <Plans />}
       {tab === 'review' && <Review />}

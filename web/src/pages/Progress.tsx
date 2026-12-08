@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ImagePlus, Lock, Plus, Ruler, Trash2 } from 'lucide-react'
+import { Activity, ImagePlus, Lock, Plus, Ruler, Trash2 } from 'lucide-react'
+import { useT } from '../lib/i18n'
 import { useStore, update, usePhotos, setPhotos } from '../lib/store'
 import { ChartTip, Modal, PageHead, Seg, toast } from '../components/ui'
 import { bmi, bmiBand, compressImage, fmtDate, navyBodyFat, today, uid } from '../lib/util'
@@ -16,6 +17,7 @@ export default function Progress() {
   const body = useStore((s) => s.body)
   const workouts = useStore((s) => s.workouts)
   const photos = usePhotos()
+  const photoConsent = useStore((s) => s.consents?.photos.granted ?? true)
   const [logOpen, setLogOpen] = useState(false)
   const [metric, setMetric] = useState<M>('waistCm')
 
@@ -24,7 +26,9 @@ export default function Progress() {
     weight: b.weightKg,
     fat: b.waistCm && b.neckCm ? Math.round(navyBodyFat(profile.gender, profile.heightCm, b.waistCm, b.neckCm, b.hipCm) * 10) / 10 : null,
     waistCm: b.waistCm, chestCm: b.chestCm, hipCm: b.hipCm, armCm: b.armCm, thighCm: b.thighCm,
+    muscle: b.muscleKg ?? null, visceral: b.visceralFat ?? null,
   })), [body, profile])
+  const scans = rows.filter((r) => r.muscle != null || r.visceral != null)
 
   const first = rows[0]
   const last = rows[rows.length - 1]
@@ -110,6 +114,8 @@ export default function Progress() {
           </table>
         </div>
 
+        <Composition scans={scans} />
+
         <div className="card span-7">
           <div className="card-head">
             <div className="card-title"><Lock /> Before / after · private</div>
@@ -117,13 +123,14 @@ export default function Progress() {
           </div>
           <div className="grid g2">
             {[{ p: before, label: 'Before' }, { p: after, label: 'Now' }].map(({ p, label }) => (
-              <label key={label} className="photo-slot" style={{ cursor: 'pointer' }}>
+              <label key={label} className="photo-slot" style={{ cursor: photoConsent ? 'pointer' : 'not-allowed', opacity: photoConsent || p ? 1 : 0.5 }}>
                 <span className="tag cap">{label}{p ? ` · ${fmtDate(p.date)}` : ''}</span>
                 {p ? <img src={p.dataUrl} alt={label} /> : <span className="stack" style={{ alignItems: 'center' }}><ImagePlus /><span className="small">Add {label.toLowerCase()} photo</span></span>}
-                <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0], label === 'Now' ? 'Progress' : 'Before')} />
+                <input type="file" accept="image/*" hidden disabled={!photoConsent} onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0], label === 'Now' ? 'Progress' : 'Before')} />
               </label>
             ))}
           </div>
+          {!photoConsent && <div className="note warn mt small"><Lock /><div>Photo consent is off in Settings → Privacy centre, so new photos can’t be added.</div></div>}
           {photos.length > 0 && (
             <div className="row wrap mt" style={{ gap: 8 }}>
               {photos.map((p) => (
@@ -158,7 +165,9 @@ function LogModal({ open, onClose, last }: { open: boolean; onClose: () => void;
   const gender = useStore((s) => s.profile.gender)
   const height = useStore((s) => s.profile.heightCm)
   const [f, setF] = useState<BodyEntry>({ date: today(), weightKg: last?.weightKg ?? 70, waistCm: last?.waistCm, neckCm: last?.neckCm, hipCm: last?.hipCm, chestCm: last?.chestCm, armCm: last?.armCm, thighCm: last?.thighCm })
+  const scanBad = (f.muscleKg != null && (f.muscleKg < 10 || f.muscleKg > 90 || f.muscleKg >= f.weightKg)) || (f.visceralFat != null && (f.visceralFat < 1 || f.visceralFat > 59))
   const fields: [keyof BodyEntry, string][] = [['weightKg', 'Weight (kg)'], ['waistCm', 'Waist at navel (cm)'], ['neckCm', 'Neck (cm)'], ['hipCm', 'Hip (cm)'], ['chestCm', 'Chest (cm)'], ['armCm', 'Arm (cm)'], ['thighCm', 'Thigh (cm)']]
+  const scanFields: [keyof BodyEntry, string, number, number][] = [['muscleKg', 'Muscle mass (kg)', 10, 90], ['visceralFat', 'Visceral fat level', 1, 59]]
   const bf = f.waistCm && f.neckCm ? navyBodyFat(gender, height, f.waistCm, f.neckCm, f.hipCm) : NaN
   return (
     <Modal open={open} onClose={onClose} title="Log measurements">
@@ -170,7 +179,17 @@ function LogModal({ open, onClose, last }: { open: boolean; onClose: () => void;
         ))}
         <div className="kpi" style={{ justifyContent: 'flex-end' }}><span className="faint small">Body fat (Navy)</span><span className="v" style={{ fontSize: 28 }}>{Number.isFinite(bf) ? bf.toFixed(1) + '%' : '—'}</span></div>
       </div>
-      <button className="btn primary block mt" onClick={() => {
+      <div className="divider" />
+      <div className="label">Body-composition scan <span className="faint">· optional, only when measured</span></div>
+      <div className="grid g2">
+        {scanFields.map(([k, label, min, max]) => (
+          <label className="field" key={k}><span className="label">{label}</span>
+            <input className="input" type="number" step={k === 'visceralFat' ? 1 : 0.1} min={min} max={max} placeholder="Not measured" value={(f[k] as number) ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value ? +e.target.value : undefined })} />
+          </label>
+        ))}
+      </div>
+      {scanBad && <div className="small mt-s" style={{ color: 'var(--danger)' }}>Check the scan values: muscle mass 10–90 kg and below body weight, visceral fat level 1–59.</div>}
+      <button className="btn primary block mt" disabled={scanBad} onClick={() => {
         update((s) => {
           s.body = s.body.filter((x) => x.date !== f.date).concat(f).sort((a, b) => a.date.localeCompare(b.date))
           s.profile.weightKg = f.weightKg
@@ -178,5 +197,46 @@ function LogModal({ open, onClose, last }: { open: boolean; onClose: () => void;
         toast('Measurements saved'); onClose()
       }}>Save</button>
     </Modal>
+  )
+}
+
+type ScanRow = { date: string; muscle: number | null; visceral: number | null }
+const visceralBand = (v: number) => (v <= 9 ? { t: 'Healthy', c: 'ok' } : v <= 12 ? { t: 'Healthy · upper range', c: 'warn' } : { t: 'High — talk to your trainer', c: 'bad' })
+
+/** Phase 6: muscle mass and visceral fat from body-composition scans — shown only when measured. */
+function Composition({ scans }: { scans: ScanRow[] }) {
+  const t = useT()
+  const m = scans.filter((r) => r.muscle != null)
+  const v = scans.filter((r) => r.visceral != null)
+  const mLast = m[m.length - 1]?.muscle
+  const mFirst = m[0]?.muscle
+  const vLast = v[v.length - 1]?.visceral
+  const vFirst = v[0]?.visceral
+  return (
+    <div className="card span-12">
+      <div className="card-head"><div className="card-title"><Activity /> Body composition <span className="small faint" style={{ fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>· {t('body.whenMeasured')}</span></div><span className="small faint">{scans.length} scan{scans.length === 1 ? '' : 's'}</span></div>
+      {scans.length ? (
+        <div className="grid g12">
+          <div className="span-4 stack">
+            <div className="kpi"><span className="eyebrow">{t('body.muscle')}</span><span className="v">{mLast ?? '—'}<small className="faint" style={{ fontSize: 16 }}> kg</small></span><span className={`d ${mLast != null && mFirst != null && mLast >= mFirst ? 'up' : 'muted'}`}>{mLast != null && mFirst != null && m.length > 1 ? `${mLast - mFirst >= 0 ? '+' : ''}${(mLast - mFirst).toFixed(1)} kg since first scan` : 'one scan so far'}</span></div>
+            <div className="kpi"><span className="eyebrow">{t('body.visceral')}</span><span className="v">{vLast ?? '—'}<small className="faint" style={{ fontSize: 16 }}> level</small></span>{vLast != null && <span className={`d`} style={{ color: `var(--${visceralBand(vLast).c === 'ok' ? 'ok' : visceralBand(vLast).c === 'warn' ? 'warn' : 'danger'})` }}>{visceralBand(vLast).t}{vFirst != null && v.length > 1 ? ` · ${vLast - vFirst > 0 ? '+' : ''}${vLast - vFirst} since first scan` : ''}</span>}</div>
+            <p className="small faint" style={{ margin: 0 }}>From the studio’s body-composition scanner (bio-impedance). Readings vary with hydration — compare scans taken at the same time of day. Visceral fat 1–12 is the healthy range on most scanners.</p>
+          </div>
+          <div className="span-8" style={{ height: 230 }}>
+            <ResponsiveContainer>
+              <LineChart data={scans} margin={{ left: 0, right: 0, top: 6 }}>
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="date" tickLine={false} axisLine={false} />
+                <YAxis yAxisId="kg" domain={[(x: number) => Math.floor(x - 1), (x: number) => Math.ceil(x + 1)]} allowDecimals={false} tickLine={false} axisLine={false} width={40} />
+                <YAxis yAxisId="lvl" orientation="right" domain={[0, (x: number) => Math.max(15, Math.ceil(x + 2))]} allowDecimals={false} tickLine={false} axisLine={false} width={32} />
+                <Tooltip content={<ChartTip />} />
+                <Line yAxisId="kg" dataKey="muscle" name="Muscle kg" stroke="var(--accent)" strokeWidth={2.4} connectNulls dot={{ r: 3, fill: 'var(--accent)' }} />
+                <Line yAxisId="lvl" dataKey="visceral" name="Visceral fat" stroke="var(--warn)" strokeWidth={1.8} connectNulls dot={{ r: 3, fill: 'var(--warn)' }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      ) : <div className="empty">No scan yet. Ask at the front desk for a body-composition scan, then add muscle mass and visceral fat in “Log measurements”.</div>}
+    </div>
   )
 }
