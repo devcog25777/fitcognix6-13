@@ -1,4 +1,5 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common'
+import { API_VERSION } from './common/version'
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger'
@@ -35,7 +36,7 @@ export function buildOpenApi(app: INestApplication): OpenAPIObject {
       'Members, trainers and front office for FitCognix studios (Hubballi–Dharwad). ' +
         'Auth: POST /api/auth/otp/request then /api/auth/otp/verify → Bearer token. Money is in paise; dates are IST calendar days (YYYY-MM-DD).',
     )
-    .setVersion(process.env.npm_package_version ?? '0.6.0')
+    .setVersion(API_VERSION)
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
     .addServer('http://localhost:3000', 'Local')
     .build()

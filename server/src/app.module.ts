@@ -1,4 +1,5 @@
 import { Controller, Get, Module } from '@nestjs/common'
+import { API_VERSION } from './common/version'
 import { ConfigModule } from '@nestjs/config'
 import { APP_GUARD } from '@nestjs/core'
 import { ScheduleModule } from '@nestjs/schedule'
@@ -50,7 +51,7 @@ class HealthController {
       db = false
     }
     return {
-      ok: true, db, version: process.env.npm_package_version ?? '0.7.0', time: new Date().toISOString(),
+      ok: true, db, version: API_VERSION, time: new Date().toISOString(),
       features: {
         razorpay: razorpayConfigured() ? 'live' : 'test-stub', sms: process.env.SMS_PROVIDER || 'console', email: process.env.EMAIL_PROVIDER || 'console',
         storage: process.env.STORAGE_DRIVER || 'local', notify: process.env.NOTIFY_CHANNELS || 'console', aiGatewayPublic: process.env.AI_GATEWAY_PUBLIC === 'true',

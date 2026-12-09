@@ -5,6 +5,8 @@ import { Prisma } from '@prisma/client'
 import { PrismaService } from '../common/prisma.service'
 import { StorageService } from '../common/storage.service'
 import { AuditService } from '../common/audit.service'
+import { RedisService } from '../common/redis.service'
+import { revokedKey, tokenTtlSeconds } from '../common/jwt.guard'
 import { CurrentUser, type AuthUser } from '../common/auth.decorators'
 
 export class DeleteAccountDto {
@@ -23,7 +25,7 @@ export const PRIVACY_CONSENTS = ['HEALTH_DATA', 'PHOTOS', 'AI_PROCESSING', 'MARK
 @ApiBearerAuth()
 @Controller('privacy')
 export class PrivacyController {
-  constructor(private readonly prisma: PrismaService, private readonly storage: StorageService, private readonly audit: AuditService) {}
+  constructor(private readonly prisma: PrismaService, private readonly storage: StorageService, private readonly audit: AuditService, private readonly redis: RedisService) {}
 
   @Get('consents')
   async consents(@CurrentUser() u: AuthUser) {
@@ -41,7 +43,8 @@ export class PrivacyController {
   @Get('export')
   async export(@CurrentUser() u: AuthUser, @Ip() ip: string) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: u.sub }, select: { id: true, name: true, phone: true, email: true, lang: true, branchId: true, createdAt: true, consents: true, notifications: { where: { channel: 'IN_APP' } } } })
-    const memberId = u.memberId
+    // A token issued before onboarding has no memberId; look the profile up so nothing is left behind.
+    const memberId = u.memberId ?? (await this.prisma.memberProfile.findUnique({ where: { userId: u.sub }, select: { id: true } }))?.id
     const member = memberId ? await this.prisma.memberProfile.findUnique({
       where: { id: memberId },
       include: {
@@ -62,7 +65,8 @@ export class PrivacyController {
   @Delete('account')
   async remove(@CurrentUser() u: AuthUser, @Body() dto: DeleteAccountDto, @Ip() ip: string, @Headers('user-agent') ua?: string) {
     if (dto.confirm !== 'DELETE') throw new BadRequestException('Type DELETE to confirm')
-    const memberId = u.memberId
+    // A token issued before onboarding has no memberId; look the profile up so nothing is left behind.
+    const memberId = u.memberId ?? (await this.prisma.memberProfile.findUnique({ where: { userId: u.sub }, select: { id: true } }))?.id
     const photos = memberId ? await this.prisma.progressPhoto.findMany({ where: { memberId }, select: { storageKey: true } }) : []
     await this.prisma.$transaction(async (tx) => {
       if (memberId) {
@@ -92,6 +96,7 @@ export class PrivacyController {
       await tx.notification.deleteMany({ where: { userId: u.sub } })
       await tx.user.update({ where: { id: u.sub }, data: { name: 'Deleted member', phone: null, email: null, active: false, deletedAt: new Date() } })
     })
+    await this.redis.set(revokedKey(u.sub), '1', tokenTtlSeconds())
     for (const p of photos) await this.storage.remove(p.storageKey).catch(() => undefined)
     await this.audit.record(u, 'privacy.delete', 'User', u.sub, { photos: photos.length, ua: ua?.slice(0, 120) }, ip)
     return { deleted: true, kept: 'GST invoices and payment records (8 years, as the law requires)' }

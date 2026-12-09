@@ -1,6 +1,8 @@
 import type { INestApplication } from '@nestjs/common'
 import request from 'supertest'
 import { createTestApp, prismaMock, tokenFor, type PrismaMock } from './helpers'
+import { RedisService } from '../src/common/redis.service'
+import { revokedKey } from '../src/common/jwt.guard'
 
 /** Phase 6 HTTP surface: messaging, broadcasts, dietitian, privacy, stories, group activities, AI consent. */
 describe('community, engagement and trust API (Phase 6)', () => {
@@ -151,6 +153,18 @@ describe('community, engagement and trust API (Phase 6)', () => {
     expect(prisma.messageThread.deleteMany).toHaveBeenCalledWith({ where: { memberId: 'm-rahul' } })
     expect(prisma.payment.deleteMany).not.toHaveBeenCalled()
     expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u-rahul' }, data: expect.objectContaining({ name: 'Deleted member', phone: null, active: false, deletedAt: expect.any(Date) }) })
+    // Every token of the deleted account stops working at once.
+    await http().get('/api/auth/me').set(auth(member)).expect(401)
+    await app.get(RedisService).del(revokedKey('u-rahul'))
+  })
+
+  it('a token issued before onboarding still erases the member profile', async () => {
+    const early = tokenFor(app, { sub: 'u-early', role: 'MEMBER', memberId: undefined })
+    prisma.memberProfile.findUnique.mockResolvedValueOnce({ id: 'm-early' })
+    prisma.progressPhoto.findMany.mockResolvedValueOnce([])
+    await http().delete('/api/privacy/account').set(auth(early)).send({ confirm: 'DELETE' }).expect(200)
+    expect(prisma.mealLog.deleteMany).toHaveBeenCalledWith({ where: { memberId: 'm-early' } })
+    await http().get('/api/auth/me').set(auth(early)).expect(401)
   })
 
   it('privacy centre lists consents with AI on and marketing off by default; export works', async () => {

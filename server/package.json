@@ -14,7 +14,8 @@
     "sync:data": "../web/node_modules/.bin/esbuild scripts/sync-reference-data.ts --bundle --platform=node --format=cjs --outfile=.sync-data.cjs --log-level=warning && node .sync-data.cjs && rm .sync-data.cjs",
     "openapi": "npm run build && node dist/openapi.export.js",
     "test": "jest --runInBand",
-    "test:unit": "jest --runInBand test/unit"
+    "test:unit": "jest --runInBand test/unit",
+    "smoke": "ts-node --transpile-only scripts/smoke.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

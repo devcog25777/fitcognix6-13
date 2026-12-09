@@ -1,0 +1,91 @@
+name: Server CI
+
+# Builds and tests the NestJS API, then runs the live-mode smoke test (server/scripts/smoke.ts)
+# against a real Postgres and Redis: migrate, seed, start the API, drive the main flows over HTTP.
+# Food photo and coach calls go to a mock OpenAI-compatible model the smoke script starts itself.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - '.github/workflows/server.yml'
+  pull_request:
+    paths:
+      - 'server/**'
+      - '.github/workflows/server.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: fitcognix
+          POSTGRES_PASSWORD: fitcognix
+          POSTGRES_DB: fitcognix
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U fitcognix"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      DATABASE_URL: postgresql://fitcognix:fitcognix@localhost:5432/fitcognix?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci-only-secret-not-for-production-0123456789
+      NODE_ENV: development
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - name: Migrate and seed
+        run: npx prisma migrate deploy && npm run seed
+      - name: Start the API (mock model, OTP codes echoed)
+        env:
+          PORT: '3000'
+          OTP_DEV_ECHO: 'true'
+          OTP_MAX_PER_10MIN: '100'
+          RATE_LIMIT_PER_MIN: '10000'
+          OTP_RATE_PER_MIN: '1000'
+          AI_RATE_PER_MIN: '1000'
+          FOOD_PHOTO_RATE_PER_MIN: '100'
+          JOBS_ENABLED: 'false'
+          AI_PROVIDER_ORDER: custom
+          AI_VISION_ORDER: custom
+          CUSTOM_OPENAI_BASE_URL: http://127.0.0.1:4010/v1
+          CUSTOM_OPENAI_MODEL: mock
+          CUSTOM_OPENAI_VISION_MODEL: mock-vision
+        run: |
+          nohup node dist/main.js > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3000/api/health && exit 0; sleep 1; done
+          cat api.log; exit 1
+      - name: Smoke test
+        run: npm run smoke
+      - name: API log
+        if: always()
+        run: tail -n 200 api.log || true

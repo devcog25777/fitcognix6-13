@@ -112,6 +112,7 @@ export class AuthService {
   /** Signs a token with the user's current role, branch scope and profile ids. */
   async issue(userId: string) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { member: true, trainer: true } })
+    if (user.deletedAt) throw new UnauthorizedException('This account has been deleted')
     const payload: AuthUser = {
       sub: user.id, role: user.role, branchId: user.branchId, memberId: user.member?.id, trainerId: user.trainer?.id,
       ...(user.extraBranchIds.length ? { branches: user.extraBranchIds } : {}),
