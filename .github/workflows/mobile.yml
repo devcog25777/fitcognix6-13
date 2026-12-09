@@ -1,7 +1,11 @@
 name: Mobile APK
 
-# Analyses, tests and builds the Flutter member app, then uploads the release APK
-# (signed with the debug key until a release keystore is added) as a build artifact.
+# Analyses, tests and builds the Flutter member app, then uploads the release APK and the
+# app bundle (AAB) as build artifacts and attaches both to published releases.
+# Signing: when the repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD exist, android/app/build.gradle.kts decodes the
+# keystore and signs with it; without them the build is signed with the debug key.
+# See docs/RELEASE-SIGNING.md.
 # Optional repository variable API_URL bakes a default server into the build,
 # e.g. https://api.fitcognix.in/api — members can still change it in the app.
 
@@ -50,16 +54,39 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - name: Build APK
-        run: flutter build apk --release --dart-define=API_URL=${{ vars.API_URL }}
+      - name: Signing mode
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          if [ "$HAS_KEYSTORE" = "true" ]; then echo "Release keystore found in repository secrets: signing with it."; else echo "::notice::No ANDROID_KEYSTORE_BASE64 secret: the APK and AAB are signed with the debug key (fine for testing, not for the Play Store)."; fi
+      - name: Build APK and app bundle
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          flutter build apk --release --dart-define=API_URL=${{ vars.API_URL }}
+          flutter build appbundle --release --dart-define=API_URL=${{ vars.API_URL }}
+      - name: Name the outputs
+        run: |
+          VERSION=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([^+]+).*/\1/')
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk "out/fitcognix-$VERSION.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "out/fitcognix-$VERSION.aab"
+          ls -l out
       - uses: actions/upload-artifact@v4
         with:
-          name: fitcognix-apk-${{ github.sha }}
-          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          name: fitcognix-android-${{ github.sha }}
+          path: |
+            mobile/out/*.apk
+            mobile/out/*.aab
           if-no-files-found: error
           retention-days: 30
-      - name: Attach APK to the release
+      - name: Attach APK and AAB to the release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: mobile/build/app/outputs/flutter-apk/app-release.apk
+          files: |
+            mobile/out/*.apk
+            mobile/out/*.aab

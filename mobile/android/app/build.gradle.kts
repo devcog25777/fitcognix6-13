@@ -1,7 +1,42 @@
+import java.io.File
+import java.util.Base64
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Release signing, optional. Reads android/key.properties (local builds) or, when that file is
+// absent, the ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS /
+// ANDROID_KEY_PASSWORD environment variables (CI, from repository secrets). With neither, the
+// release build falls back to the debug key so `flutter build apk --release` always works.
+// How to create the keystore and add the secrets: docs/RELEASE-SIGNING.md.
+data class ReleaseKey(val storeFile: File, val storePassword: String, val keyAlias: String, val keyPassword: String)
+
+val releaseKey: ReleaseKey? = run {
+    val propsFile = rootProject.file("key.properties")
+    if (propsFile.isFile) {
+        val p = Properties().apply { propsFile.inputStream().use { load(it) } }
+        val store = p.getProperty("storeFile")?.let { rootProject.file(it) }
+        val storePassword = p.getProperty("storePassword")
+        val alias = p.getProperty("keyAlias")
+        val keyPassword = p.getProperty("keyPassword")
+        if (store != null && store.isFile && !storePassword.isNullOrEmpty() && !alias.isNullOrEmpty() && !keyPassword.isNullOrEmpty()) {
+            return@run ReleaseKey(store, storePassword, alias, keyPassword)
+        }
+        logger.warn("FitCognix: android/key.properties is incomplete or its storeFile is missing; trying environment variables.")
+    }
+    val b64 = System.getenv("ANDROID_KEYSTORE_BASE64")?.trim()
+    val storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    val alias = System.getenv("ANDROID_KEY_ALIAS")
+    val keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+    if (b64.isNullOrEmpty() || storePassword.isNullOrEmpty() || alias.isNullOrEmpty() || keyPassword.isNullOrEmpty()) return@run null
+    val out = layout.buildDirectory.file("release-signing/release.jks").get().asFile
+    out.parentFile.mkdirs()
+    out.writeBytes(Base64.getMimeDecoder().decode(b64))
+    ReleaseKey(out, storePassword, alias, keyPassword)
 }
 
 android {
@@ -32,11 +67,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        val key = releaseKey
+        if (key != null) {
+            create("release") {
+                storeFile = key.storeFile
+                storePassword = key.storePassword
+                keyAlias = key.keyAlias
+                keyPassword = key.keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseKey != null) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("FitCognix: no release keystore configured; the release build is signed with the debug key.")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
