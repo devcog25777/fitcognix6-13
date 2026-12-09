@@ -1,0 +1,67 @@
+name: iOS build
+
+# Builds the Flutter app for iOS without code signing (no Apple account needed), zips Runner.app,
+# uploads it as an artifact and attaches it to published releases. The zip is for checking that
+# the iOS build compiles and for re-signing; it does not install on a phone as it is.
+# To ship to TestFlight, sign in Xcode or add a signing step (see docs/RELEASE-SIGNING.md).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter --version && xcodebuild -version
+      - run: flutter pub get
+      - name: Pod install
+        working-directory: mobile/ios
+        run: pod install --repo-update
+      - name: Build iOS (no code signing)
+        run: flutter build ios --release --no-codesign --dart-define=API_URL=${{ vars.API_URL }}
+      - name: Zip Runner.app
+        run: |
+          VERSION=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([^+]+).*/\1/')
+          mkdir -p out
+          cd build/ios/iphoneos
+          ditto -c -k --sequesterRsrc --keepParent Runner.app "$GITHUB_WORKSPACE/mobile/out/fitcognix-$VERSION-ios-unsigned.zip"
+          ls -l "$GITHUB_WORKSPACE/mobile/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fitcognix-ios-${{ github.sha }}
+          path: mobile/out/*.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attach the iOS zip to the release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: mobile/out/*.zip

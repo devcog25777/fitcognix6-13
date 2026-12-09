@@ -7,11 +7,28 @@
 	<key>NSCameraUsageDescription</key>
 	<string>FitCognix uses the camera to scan check-in QR codes and to count reps in form check. Video stays on your phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Talk to the FitCognix coach by voice.</string>
+	<string>Talk to the FitCognix coach by voice. Audio is turned into text and is not stored.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Turns what you say to the coach into text.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Add before/after progress photos. They stay on your phone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save your FitCognix share cards and progress photos to your photo library.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>whatsapp</string>
+		<string>https</string>
+		<string>http</string>
+		<string>tel</string>
+		<string>comgooglemaps</string>
+		<string>org.jitsi.meet</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Reads steps, sleep, resting heart rate and active energy (with your consent) for your readiness score and progress report.</string>
 	<key>NSHealthUpdateUsageDescription</key>
